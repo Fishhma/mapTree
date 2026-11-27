@@ -17,6 +17,7 @@ from django.utils import timezone
 from django.utils.translation import get_language
 from django.utils.translation import gettext_lazy as _
 
+from .storage import NAME_LIMIT, material_path, thumbnail_path, view_copy_path
 from tree_engine.model import FuzzyDate, normalize_date
 
 
@@ -353,13 +354,16 @@ class Source(models.Model):
 
 class SourceFile(models.Model):
     source = models.ForeignKey(Source, on_delete=models.CASCADE, related_name="files")
-    file = models.FileField(_("файл"), upload_to="sources/%Y/")
+    # Где лежат файлы и как называются — genealogy/storage.py (media/trees/<древо>/…).
+    file = models.FileField(_("файл"), upload_to=material_path, max_length=NAME_LIMIT)
     caption = models.CharField(_("подпись"), max_length=255, blank=True)
     sha256 = models.CharField(_("отпечаток файла"), max_length=64, blank=True, db_index=True, editable=False,
                               help_text=_("По нему узнаётся повторная загрузка того же файла."))
     # Уменьшенные JPEG-копии (genealogy/images.py): превью для карточки и, для TIFF, копия для просмотра.
-    thumbnail = models.FileField(_("превью"), upload_to="thumbs/%Y/", blank=True, editable=False)
-    view_copy = models.FileField(_("копия для просмотра"), upload_to="views/%Y/", blank=True, editable=False)
+    thumbnail = models.FileField(_("превью"), upload_to=thumbnail_path, max_length=NAME_LIMIT,
+                                 blank=True, editable=False)
+    view_copy = models.FileField(_("копия для просмотра"), upload_to=view_copy_path, max_length=NAME_LIMIT,
+                                 blank=True, editable=False)
 
     class Meta:
         verbose_name = _("файл")

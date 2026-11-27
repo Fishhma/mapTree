@@ -31,6 +31,25 @@
   <div data-pane="memories" role="tabpanel" id="pane-memories" hidden>{% include "genealogy/_person_memories.html" %}</div>
 </main>
 
+{# Удаление материала. Если он есть и у других людей — можно убрать только у этого человека. #}
+<dialog class="delete-material" aria-labelledby="delete-material-title">
+  <form method="post" class="delete-material-form">
+    {% csrf_token %}
+    <h2 id="delete-material-title">{% translate "Удалить материал?" %}</h2>
+    <p class="material-name"></p>
+    <p class="only-here">{% translate "Файл будет удалён с диска вместе с превью. Отменить это нельзя." %}</p>
+    <p class="shared">{% translate "Этот материал есть ещё у:" %} <span class="others"></span>.</p>
+    <p class="error" role="alert" hidden></p>
+    <div class="actions">
+      <button type="submit" name="scope" value="person" class="primary shared">{% translate "Убрать только у этого человека" %}</button>
+      <button type="submit" name="scope" value="all" class="danger">
+        <span class="only-here">{% translate "Удалить" %}</span><span class="shared">{% translate "Удалить у всех" %}</span>
+      </button>
+      <button type="button" data-close-dialog>{% translate "Отмена" %}</button>
+    </div>
+  </form>
+</dialog>
+
 {# Просмотр материала: сразу превью, затем оригинал; колесо — масштаб, перетаскивание — сдвиг. #}
 <dialog class="viewer" aria-labelledby="viewer-title">
   <div class="viewer-bar">

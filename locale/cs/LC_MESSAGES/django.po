@@ -70,55 +70,59 @@ msgstr "Je třeba napsat „%(phrase)s“."
 msgid "Генеалогия"
 msgstr "Genealogie"
 
-#: genealogy/editing.py:64
+#: genealogy/editing.py:65
 msgid "Неизвестный вид родства."
 msgstr "Neznámý druh příbuzenství."
 
-#: genealogy/editing.py:67
+#: genealogy/editing.py:68
 msgid "У человека уже указаны оба родителя."
 msgstr "Tato osoba už má zadané oba rodiče."
 
-#: genealogy/editing.py:137
+#: genealogy/editing.py:138
 msgid "События и факты: %(n)s"
 msgstr "Události a údaje: %(n)s"
 
-#: genealogy/editing.py:138
+#: genealogy/editing.py:139
 msgid "Варианты имени: %(n)s"
 msgstr "Varianty jména: %(n)s"
 
-#: genealogy/editing.py:139
+#: genealogy/editing.py:140
 msgid "Ссылки на источники: %(n)s (сами источники останутся)"
 msgstr "Odkazy na prameny: %(n)s (prameny samotné zůstanou)"
 
-#: genealogy/editing.py:175
+#: genealogy/editing.py:176
 msgid "Неизвестный раздел."
 msgstr "Neznámá sekce."
 
-#: genealogy/editing.py:177
+#: genealogy/editing.py:178
 msgid "Выберите изображение."
 msgstr "Vyberte obrázek."
 
-#: genealogy/editing.py:179
+#: genealogy/editing.py:180
 msgid "Можно загрузить только изображение: JPG, PNG, GIF, WEBP, TIFF или BMP."
 msgstr "Nahrát lze jen obrázek: JPG, PNG, GIF, WEBP, TIFF nebo BMP."
 
-#: genealogy/editing.py:72
+#: genealogy/editing.py:213
+msgid "Такого материала у этого человека нет. Возможно, его уже удалили."
+msgstr "Tato osoba takový materiál nemá. Možná už byl smazán."
+
+#: genealogy/editing.py:73
 msgid "Этот союз не относится к выбранному человеку."
 msgstr "Tento svazek nepatří k vybrané osobě."
 
-#: genealogy/editing.py:74
+#: genealogy/editing.py:75
 msgid "У этой семьи уже указаны оба родителя."
 msgstr "Tato rodina už má oba rodiče."
 
-#: genealogy/editing.py:150
+#: genealogy/editing.py:151
 msgid "Удалить нельзя: %(reasons)s."
 msgstr "Nelze smazat: %(reasons)s."
 
-#: genealogy/editing.py:152
+#: genealogy/editing.py:153
 msgid "Номер не совпадает. Чтобы удалить, введите %(code)s."
 msgstr "Číslo nesouhlasí. Pro smazání napište %(code)s."
 
-#: genealogy/editing.py:183
+#: genealogy/editing.py:184
 msgid "Файл не читается как изображение. Возможно, он повреждён."
 msgstr "Soubor nelze přečíst jako obrázek. Možná je poškozený."
 
@@ -128,24 +132,24 @@ msgstr "10.08.1962 · kolem 1850 · před 1790 · po 1900 · 1850-52 · 1850/51"
 
 #: genealogy/forms.py:59
 #: genealogy/forms.py:43
-#: genealogy/models.py:199
-#: genealogy/models.py:240
+#: genealogy/models.py:200
+#: genealogy/models.py:241
 msgid "место"
 msgstr "místo"
 
 #: genealogy/forms.py:65
-#: genealogy/models.py:192
-#: genealogy/models.py:324
+#: genealogy/models.py:193
+#: genealogy/models.py:325
 msgid "название"
 msgstr "název"
 
 #: genealogy/forms.py:65
-#: genealogy/models.py:241
+#: genealogy/models.py:242
 msgid "значение"
 msgstr "hodnota"
 
 #: genealogy/forms.py:39
-#: genealogy/models.py:236
+#: genealogy/models.py:237
 msgid "дата"
 msgstr "datum"
 
@@ -173,468 +177,468 @@ msgstr "V rodokmenu už jsou osoby."
 msgid "Человек %(gid)s не найден в файле."
 msgstr "Osoba %(gid)s v souboru nebyla nalezena."
 
-#: genealogy/models.py:29
+#: genealogy/models.py:30
 msgid "следующий номер"
 msgstr "další číslo"
 
-#: genealogy/models.py:31
-#: genealogy/models.py:86
+#: genealogy/models.py:32
+#: genealogy/models.py:87
 msgid "создано"
 msgstr "vytvořeno"
 
-#: genealogy/models.py:34
-#: genealogy/models.py:112
-#: genealogy/models.py:165
-#: genealogy/models.py:191
-#: genealogy/models.py:321
+#: genealogy/models.py:35
+#: genealogy/models.py:113
+#: genealogy/models.py:166
+#: genealogy/models.py:192
+#: genealogy/models.py:322
 msgid "древо"
 msgstr "rodokmen"
 
-#: genealogy/models.py:35
+#: genealogy/models.py:36
 msgid "древа"
 msgstr "rodokmeny"
 
-#: genealogy/models.py:58
+#: genealogy/models.py:59
 msgid "язык"
 msgstr "jazyk"
 
-#: genealogy/models.py:61
+#: genealogy/models.py:62
 msgid "настройки пользователя"
 msgstr "nastavení uživatele"
 
-#: genealogy/models.py:62
+#: genealogy/models.py:63
 msgid "настройки пользователей"
 msgstr "nastavení uživatelů"
 
-#: genealogy/models.py:83
+#: genealogy/models.py:84
 msgid "код"
 msgstr "kód"
 
-#: genealogy/models.py:84
+#: genealogy/models.py:85
 msgid "для кого"
 msgstr "pro koho"
 
-#: genealogy/models.py:87
+#: genealogy/models.py:88
 msgid "действует до"
 msgstr "platí do"
 
-#: genealogy/models.py:90
+#: genealogy/models.py:91
 msgid "когда использовано"
 msgstr "kdy použito"
 
-#: genealogy/models.py:93
+#: genealogy/models.py:94
 msgid "приглашение"
 msgstr "pozvánka"
 
-#: genealogy/models.py:94
+#: genealogy/models.py:95
 msgid "приглашения"
 msgstr "pozvánky"
 
-#: genealogy/models.py:113
+#: genealogy/models.py:114
 msgid "номер"
 msgstr "číslo"
 
-#: genealogy/models.py:114
-#: genealogy/models.py:282
+#: genealogy/models.py:115
+#: genealogy/models.py:283
 msgid "имя"
 msgstr "jméno"
 
-#: genealogy/models.py:115
-#: genealogy/models.py:283
+#: genealogy/models.py:116
+#: genealogy/models.py:284
 msgid "отчество"
 msgstr "otčestvo"
 
-#: genealogy/models.py:117
+#: genealogy/models.py:118
 msgid "фамилия при рождении"
 msgstr "rodné příjmení"
 
-#: genealogy/models.py:119
+#: genealogy/models.py:120
 msgid "пол"
 msgstr "pohlaví"
 
-#: genealogy/models.py:121
+#: genealogy/models.py:122
 msgid "жив(а)"
 msgstr "žijící"
 
-#: genealogy/models.py:127
+#: genealogy/models.py:128
 msgid "порядок среди детей"
 msgstr "pořadí mezi dětmi"
 
-#: genealogy/models.py:129
+#: genealogy/models.py:130
 msgid "краткое жизнеописание"
 msgstr "krátký životopis"
 
-#: genealogy/models.py:134
-#: genealogy/models.py:230
-#: genealogy/models.py:401
+#: genealogy/models.py:135
+#: genealogy/models.py:231
+#: genealogy/models.py:405
 msgid "человек"
 msgstr "osoba"
 
-#: genealogy/models.py:135
+#: genealogy/models.py:136
 msgid "люди"
 msgstr "osoby"
 
-#: genealogy/models.py:170
-#: genealogy/models.py:196
+#: genealogy/models.py:171
+#: genealogy/models.py:197
 msgid "заметки"
 msgstr "poznámky"
 
-#: genealogy/models.py:173
-#: genealogy/models.py:232
+#: genealogy/models.py:174
+#: genealogy/models.py:233
 msgid "семья"
 msgstr "rodina"
 
-#: genealogy/models.py:174
+#: genealogy/models.py:175
 msgid "семьи"
 msgstr "rodiny"
 
-#: genealogy/models.py:194
+#: genealogy/models.py:195
 msgid "широта"
 msgstr "zeměpisná šířka"
 
-#: genealogy/models.py:195
+#: genealogy/models.py:196
 msgid "долгота"
 msgstr "zeměpisná délka"
 
-#: genealogy/models.py:200
+#: genealogy/models.py:201
 msgid "места"
 msgstr "místa"
 
-#: genealogy/models.py:233
-#: genealogy/models.py:281
-#: genealogy/models.py:325
+#: genealogy/models.py:234
+#: genealogy/models.py:282
+#: genealogy/models.py:326
 msgid "тип"
 msgstr "typ"
 
-#: genealogy/models.py:234
+#: genealogy/models.py:235
 msgid "название (для «Другое»)"
 msgstr "název (pro „Jiné“)"
 
-#: genealogy/models.py:243
+#: genealogy/models.py:244
 msgid "описание"
 msgstr "popis"
 
-#: genealogy/models.py:246
+#: genealogy/models.py:247
 msgid "событие / факт"
 msgstr "událost / údaj"
 
-#: genealogy/models.py:247
+#: genealogy/models.py:248
 msgid "события и факты"
 msgstr "události a údaje"
 
-#: genealogy/models.py:284
+#: genealogy/models.py:285
 msgid "фамилия"
 msgstr "příjmení"
 
-#: genealogy/models.py:285
+#: genealogy/models.py:286
 msgid "с какого времени"
 msgstr "od kdy"
 
-#: genealogy/models.py:286
+#: genealogy/models.py:287
 msgid "примечание"
 msgstr "poznámka"
 
-#: genealogy/models.py:289
+#: genealogy/models.py:290
 msgid "вариант имени"
 msgstr "varianta jména"
 
-#: genealogy/models.py:290
+#: genealogy/models.py:291
 msgid "варианты имени"
 msgstr "varianty jména"
 
-#: genealogy/models.py:322
+#: genealogy/models.py:323
 msgid "раздел"
 msgstr "sekce"
 
-#: genealogy/models.py:326
+#: genealogy/models.py:327
 msgid "дата события"
 msgstr "datum události"
 
-#: genealogy/models.py:327
+#: genealogy/models.py:328
 msgid "добавлен"
 msgstr "přidáno"
 
-#: genealogy/models.py:328
+#: genealogy/models.py:329
 msgid "где хранится"
 msgstr "kde je uložen"
 
-#: genealogy/models.py:330
+#: genealogy/models.py:331
 msgid "шифр / ссылка"
 msgstr "signatura / odkaz"
 
-#: genealogy/models.py:331
+#: genealogy/models.py:332
 msgid "заметки / расшифровка"
 msgstr "poznámky / přepis"
 
-#: genealogy/models.py:334
-#: genealogy/models.py:399
+#: genealogy/models.py:335
+#: genealogy/models.py:403
 msgid "источник"
 msgstr "pramen"
 
-#: genealogy/models.py:335
+#: genealogy/models.py:336
 msgid "источники"
 msgstr "prameny"
 
-#: genealogy/models.py:356
-#: genealogy/models.py:365
+#: genealogy/models.py:358
+#: genealogy/models.py:369
 msgid "файл"
 msgstr "soubor"
 
-#: genealogy/models.py:357
+#: genealogy/models.py:359
 msgid "подпись"
 msgstr "popisek"
 
-#: genealogy/models.py:358
+#: genealogy/models.py:360
 msgid "отпечаток файла"
 msgstr "otisk souboru"
 
-#: genealogy/models.py:361
+#: genealogy/models.py:363
 msgid "превью"
 msgstr "náhled"
 
-#: genealogy/models.py:362
+#: genealogy/models.py:365
 msgid "копия для просмотра"
 msgstr "kopie k prohlížení"
 
-#: genealogy/models.py:366
+#: genealogy/models.py:370
 msgid "файлы (сканы, фото)"
 msgstr "soubory (skeny, fotografie)"
 
-#: genealogy/models.py:404
+#: genealogy/models.py:408
 msgid "где именно"
 msgstr "kde přesně"
 
-#: genealogy/models.py:408
+#: genealogy/models.py:412
 msgid "ссылка на источник"
 msgstr "odkaz na pramen"
 
-#: genealogy/models.py:409
+#: genealogy/models.py:413
 msgid "ссылки на источники"
 msgstr "odkazy na prameny"
 
-#: genealogy/models.py:26
+#: genealogy/models.py:27
 msgid "владелец"
 msgstr "vlastník"
 
-#: genealogy/models.py:28
+#: genealogy/models.py:29
 msgid "опорный человек (поколение 1)"
 msgstr "výchozí osoba (generace 1)"
 
-#: genealogy/models.py:30
+#: genealogy/models.py:31
 msgid "Номер, который получит следующий новый человек."
 msgstr "Číslo, které dostane další nová osoba."
 
-#: genealogy/models.py:57
+#: genealogy/models.py:58
 msgid "пользователь"
 msgstr "uživatel"
 
-#: genealogy/models.py:85
+#: genealogy/models.py:86
 msgid "Только для вас: кому отправили ссылку."
 msgstr "Jen pro vás: komu byl odkaz poslán."
 
-#: genealogy/models.py:89
+#: genealogy/models.py:90
 msgid "кто зарегистрировался"
 msgstr "kdo se zaregistroval"
 
-#: genealogy/models.py:107
+#: genealogy/models.py:108
 #: templates/genealogy/_start.html:31
 msgid "Мужской"
 msgstr "Muž"
 
-#: genealogy/models.py:108
+#: genealogy/models.py:109
 #: templates/genealogy/_start.html:32
 msgid "Женский"
 msgstr "Žena"
 
-#: genealogy/models.py:109
+#: genealogy/models.py:110
 msgid "Неизвестен"
 msgstr "Neznámé"
 
-#: genealogy/models.py:118
+#: genealogy/models.py:119
 msgid "Для женщин — девичья. Смена фамилии хранится в вариантах имени."
 msgstr "U žen rodné (dívčí) příjmení. Změny příjmení se ukládají ve variantách jména."
 
-#: genealogy/models.py:122
+#: genealogy/models.py:123
 msgid "Без даты смерти в древе: у живых «2007–», у остальных «1849–?»."
 msgstr "Bez data úmrtí ukazuje rodokmen u žijících „2007–“, u ostatních „1849–?“."
 
-#: genealogy/models.py:124
+#: genealogy/models.py:125
 msgid "семья родителей"
 msgstr "rodina rodičů"
 
-#: genealogy/models.py:128
+#: genealogy/models.py:129
 msgid "Нужен, только если дат рождения нет, а порядок известен."
 msgstr "Potřeba jen tehdy, když chybí data narození, ale pořadí je známé."
 
-#: genealogy/models.py:166
+#: genealogy/models.py:167
 msgid "партнёр 1"
 msgstr "partner 1"
 
-#: genealogy/models.py:168
+#: genealogy/models.py:169
 msgid "партнёр 2"
 msgstr "partner 2"
 
-#: genealogy/models.py:193
+#: genealogy/models.py:194
 msgid "Например: Boskovice, Blansko, Чехия"
 msgstr "Například: Boskovice, Blansko, Česko"
 
-#: genealogy/models.py:211
+#: genealogy/models.py:212
 msgid "Рождение"
 msgstr "Narození"
 
-#: genealogy/models.py:212
+#: genealogy/models.py:213
 msgid "Крещение"
 msgstr "Křest"
 
-#: genealogy/models.py:213
+#: genealogy/models.py:214
 msgid "Смерть"
 msgstr "Úmrtí"
 
-#: genealogy/models.py:214
+#: genealogy/models.py:215
 msgid "Погребение"
 msgstr "Pohřeb"
 
-#: genealogy/models.py:215
+#: genealogy/models.py:216
 #: genealogy/timeline.py:34
 #: genealogy/timeline.py:36
 msgid "Брак"
 msgstr "Sňatek"
 
-#: genealogy/models.py:216
+#: genealogy/models.py:217
 #: genealogy/timeline.py:39
 msgid "Развод"
 msgstr "Rozvod"
 
-#: genealogy/models.py:217
+#: genealogy/models.py:218
 msgid "Место жительства"
 msgstr "Bydliště"
 
-#: genealogy/models.py:218
+#: genealogy/models.py:219
 msgid "Образование"
 msgstr "Vzdělání"
 
-#: genealogy/models.py:219
+#: genealogy/models.py:220
 msgid "Военная служба"
 msgstr "Vojenská služba"
 
-#: genealogy/models.py:220
+#: genealogy/models.py:221
 msgid "Эмиграция"
 msgstr "Emigrace"
 
-#: genealogy/models.py:221
+#: genealogy/models.py:222
 msgid "Профессия"
 msgstr "Povolání"
 
-#: genealogy/models.py:222
+#: genealogy/models.py:223
 msgid "Вероисповедание"
 msgstr "Vyznání"
 
-#: genealogy/models.py:223
+#: genealogy/models.py:224
 msgid "Национальность"
 msgstr "Národnost"
 
-#: genealogy/models.py:224
-#: genealogy/models.py:318
+#: genealogy/models.py:225
+#: genealogy/models.py:319
 msgid "Другое"
 msgstr "Jiné"
 
-#: genealogy/models.py:237
+#: genealogy/models.py:238
 msgid "10.08.1962 · 1962 · около 1850 · до 1790 · после 1900 · 1850-1860"
 msgstr "10.08.1962 · 1962 · kolem 1850 · před 1790 · po 1900 · 1850-1860"
 
-#: genealogy/models.py:242
+#: genealogy/models.py:243
 msgid "Для фактов: например, «кузнец»"
 msgstr "U údajů: například „kovář“"
 
-#: genealogy/models.py:274
+#: genealogy/models.py:275
 msgid "В браке"
 msgstr "Jméno po sňatku"
 
-#: genealogy/models.py:275
+#: genealogy/models.py:276
 msgid "Смена фамилии"
 msgstr "Změna příjmení"
 
-#: genealogy/models.py:276
+#: genealogy/models.py:277
 msgid "Также известен как"
 msgstr "Také známý jako"
 
-#: genealogy/models.py:277
+#: genealogy/models.py:278
 msgid "Другое написание / транслитерация"
 msgstr "Jiný zápis / přepis"
 
-#: genealogy/models.py:278
+#: genealogy/models.py:279
 msgid "Имя при крещении"
 msgstr "Křestní jméno při křtu"
 
-#: genealogy/models.py:307
+#: genealogy/models.py:308
 msgid "Источник"
 msgstr "Pramen"
 
-#: genealogy/models.py:308
+#: genealogy/models.py:309
 msgid "Воспоминание"
 msgstr "Vzpomínka"
 
-#: genealogy/models.py:311
+#: genealogy/models.py:312
 msgid "Запись о рождении"
 msgstr "Záznam o narození"
 
-#: genealogy/models.py:312
+#: genealogy/models.py:313
 msgid "Запись о крещении"
 msgstr "Záznam o křtu"
 
-#: genealogy/models.py:313
+#: genealogy/models.py:314
 msgid "Запись о браке"
 msgstr "Záznam o sňatku"
 
-#: genealogy/models.py:314
+#: genealogy/models.py:315
 msgid "Запись о смерти"
 msgstr "Záznam o úmrtí"
 
-#: genealogy/models.py:315
+#: genealogy/models.py:316
 msgid "Перепись"
 msgstr "Sčítání lidu"
 
-#: genealogy/models.py:316
+#: genealogy/models.py:317
 msgid "Фотография"
 msgstr "Fotografie"
 
-#: genealogy/models.py:317
+#: genealogy/models.py:318
 msgid "Письмо / личный документ"
 msgstr "Dopis / osobní doklad"
 
-#: genealogy/models.py:329
+#: genealogy/models.py:330
 msgid "Архив, книга, семейный альбом…"
 msgstr "Archiv, kniha, rodinné album…"
 
-#: genealogy/models.py:359
+#: genealogy/models.py:361
 msgid "По нему узнаётся повторная загрузка того же файла."
 msgstr "Podle něj se pozná opakované nahrání téhož souboru."
 
-#: genealogy/models.py:403
+#: genealogy/models.py:407
 msgid "событие"
 msgstr "událost"
 
-#: genealogy/models.py:405
+#: genealogy/models.py:409
 msgid "Страница, строка, кто на фото слева направо…"
 msgstr "Strana, řádek, kdo je na fotografii zleva doprava…"
 
-#: genealogy/models.py:38
+#: genealogy/models.py:39
 msgid "Древо %(owner)s"
 msgstr "Rodokmen %(owner)s"
 
-#: genealogy/models.py:39
+#: genealogy/models.py:40
 msgid "Древо №%(pk)s (без владельца)"
 msgstr "Rodokmen č. %(pk)s (bez vlastníka)"
 
-#: genealogy/models.py:98
+#: genealogy/models.py:99
 msgid "Приглашение от %(date)s"
 msgstr "Pozvánka z %(date)s"
 
-#: genealogy/models.py:178
+#: genealogy/models.py:179
 msgid "Семья №%(pk)s (родители неизвестны)"
 msgstr "Rodina č. %(pk)s (rodiče neznámí)"
 
-#: genealogy/models.py:182
+#: genealogy/models.py:183
 msgid "Партнёры должны быть разными людьми."
 msgstr "Partneři musí být různé osoby."
 
@@ -674,7 +678,7 @@ msgstr "Narození syna"
 msgid "Рождение дочери"
 msgstr "Narození dcery"
 
-#: genealogy/views.py:228
+#: genealogy/views.py:251
 msgid "Изменения сохранены."
 msgstr "Změny byly uloženy."
 
@@ -690,7 +694,15 @@ msgstr "Tento soubor už existuje: „%(title)s“. Byl připojen k této osobě
 msgid "Добавлено: «%(title)s»."
 msgstr "Přidáno: „%(title)s“."
 
-#: genealogy/views.py:222
+#: genealogy/views.py:224
+msgid "Удалено: «%(title)s»."
+msgstr "Smazáno: „%(title)s“."
+
+#: genealogy/views.py:225
+msgid "«%(title)s» больше не относится к этому человеку. У остальных материал остался."
+msgstr "„%(title)s“ už k této osobě nepatří. Ostatním zůstal."
+
+#: genealogy/views.py:245
 msgid "Изменений нет."
 msgstr "Žádné změny."
 
@@ -699,11 +711,11 @@ msgstr "Žádné změny."
 msgid "Неверный запрос."
 msgstr "Neplatný požadavek."
 
-#: genealogy/views.py:252
+#: genealogy/views.py:275
 msgid "%(code)s удалён(а)."
 msgstr "%(code)s smazán(a)."
 
-#: genealogy/views.py:267
+#: genealogy/views.py:290
 msgid "Проверьте выделенные поля."
 msgstr "Zkontrolujte zvýrazněná pole."
 
@@ -772,7 +784,7 @@ msgid "Ключевые сведения"
 msgstr "Základní údaje"
 
 #: templates/genealogy/_person_about.html:25
-#: templates/genealogy/_person_materials.html:71
+#: templates/genealogy/_person_materials.html:80
 #: templates/genealogy/_start.html:38
 msgid "Даты можно писать так:"
 msgstr "Data lze psát takto:"
@@ -812,7 +824,7 @@ msgid "Жизнеописание"
 msgstr "Životopis"
 
 #: templates/genealogy/_person_about.html:55
-#: templates/genealogy/_person_materials.html:75
+#: templates/genealogy/_person_materials.html:84
 #: templates/genealogy/account.html:28
 msgid "Сохранить"
 msgstr "Uložit"
@@ -828,7 +840,7 @@ msgstr "Události"
 #: templates/genealogy/_person_about.html:76
 #: templates/genealogy/_person_about.html:42
 #: templates/genealogy/_person_about.html:45
-#: templates/genealogy/_person_materials.html:34
+#: templates/genealogy/_person_materials.html:43
 msgid "Пока нет"
 msgstr "Zatím nic"
 
@@ -909,38 +921,48 @@ msgid "Добавить"
 msgstr "Přidat"
 
 #: templates/genealogy/_person_materials.html:19
+#: templates/genealogy/person.html:46
+msgid "Удалить"
+msgstr "Smazat"
+
+#: templates/genealogy/_person_materials.html:28
 msgid "нет изображения"
 msgstr "bez obrázku"
 
-#: templates/genealogy/_person_materials.html:25
+#: templates/genealogy/_person_materials.html:34
 msgid "Также у:"
 msgstr "Také u:"
 
-#: templates/genealogy/_person_materials.html:57
+#: templates/genealogy/_person_materials.html:66
 msgid "Выбрать файл"
 msgstr "Vybrat soubor"
 
-#: templates/genealogy/_person_materials.html:58
+#: templates/genealogy/_person_materials.html:67
 msgid "JPG, PNG, TIFF, WEBP, GIF или BMP"
 msgstr "JPG, PNG, TIFF, WEBP, GIF nebo BMP"
 
-#: templates/genealogy/_person_materials.html:65
+#: templates/genealogy/_person_materials.html:74
 msgid "Заменить"
 msgstr "Nahradit"
 
-#: templates/genealogy/_person_materials.html:69
+#: templates/genealogy/_person_materials.html:78
 msgid "Название"
 msgstr "Název"
 
-#: templates/genealogy/_person_materials.html:70
+#: templates/genealogy/_person_materials.html:79
 msgid "Дата события"
 msgstr "Datum události"
 
-#: templates/genealogy/_person_materials.html:76
+#: templates/genealogy/_person_materials.html:85
+#: templates/genealogy/person.html:48
 msgid "Отмена"
 msgstr "Zrušit"
 
-#: templates/genealogy/_person_materials.html:54
+#: templates/genealogy/_person_materials.html:18
+msgid "Удалить «%(title)s»"
+msgstr "Smazat „%(title)s“"
+
+#: templates/genealogy/_person_materials.html:63
 msgid "<b>Выберите</b> или <b>перетащите</b> один файл"
 msgstr "<b>Vyberte</b> nebo <b>přetáhněte</b> jeden soubor"
 
@@ -1162,33 +1184,53 @@ msgstr "Části karty"
 msgid "О человеке"
 msgstr "O osobě"
 
+#: templates/genealogy/person.html:38
+msgid "Удалить материал?"
+msgstr "Smazat materiál?"
+
 #: templates/genealogy/person.html:40
-#: templates/genealogy/person.html:40
+msgid "Файл будет удалён с диска вместе с превью. Отменить это нельзя."
+msgstr "Soubor bude smazán z disku i s náhledem. Nelze to vrátit zpět."
+
+#: templates/genealogy/person.html:41
+msgid "Этот материал есть ещё у:"
+msgstr "Tento materiál mají také:"
+
+#: templates/genealogy/person.html:44
+msgid "Убрать только у этого человека"
+msgstr "Odebrat jen této osobě"
+
+#: templates/genealogy/person.html:46
+msgid "Удалить у всех"
+msgstr "Smazat všem"
+
+#: templates/genealogy/person.html:59
+#: templates/genealogy/person.html:59
 msgid "Уменьшить"
 msgstr "Oddálit"
 
-#: templates/genealogy/person.html:41
+#: templates/genealogy/person.html:60
 msgid "Целиком (0)"
 msgstr "Celý obrázek (0)"
 
-#: templates/genealogy/person.html:41
+#: templates/genealogy/person.html:60
 msgid "Целиком"
 msgstr "Celý"
 
-#: templates/genealogy/person.html:42
-#: templates/genealogy/person.html:42
+#: templates/genealogy/person.html:61
+#: templates/genealogy/person.html:61
 msgid "Увеличить"
 msgstr "Přiblížit"
 
-#: templates/genealogy/person.html:43
+#: templates/genealogy/person.html:62
 msgid "Открыть файл"
 msgstr "Otevřít soubor"
 
-#: templates/genealogy/person.html:44
+#: templates/genealogy/person.html:63
 msgid "Закрыть"
 msgstr "Zavřít"
 
-#: templates/genealogy/person.html:44
+#: templates/genealogy/person.html:63
 msgid "Закрыть (Esc)"
 msgstr "Zavřít (Esc)"
 

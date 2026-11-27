@@ -13,6 +13,7 @@ from django.utils.translation import gettext as _
 
 from .images import IMAGE_ERRORS, check_image, make_copies
 from .models import Citation, Event, Family, Person, Place, Source, SourceFile
+from .storage import material_filename
 
 RELATIONS = ("child", "spouse", "parent", "sibling")
 
@@ -191,10 +192,30 @@ def add_material(person: Person, category: str, upload, title: str = "", date: s
             tree=person.tree, category=category, title=" ".join(title.split()) or Path(upload.name).stem,
             kind=Source.Kind.PHOTO if category == Source.Category.MEMORY else Source.Kind.OTHER,
             date=" ".join(date.split()))
+        # Имя файла — номер человека и название с сайта: «P0022 Narození Ignác 1904.jpg».
+        upload.name = material_filename(person.code, source.title, Path(upload.name).suffix)
         make_copies(SourceFile.objects.create(source=source, file=upload, sha256=digest))
         existed = False
     Citation.objects.get_or_create(source=source, person=person, event=None)
     return source, existed
+
+
+@transaction.atomic
+def delete_material(person: Person, source_id: int, everywhere: bool = False) -> tuple[Source, bool]:
+    """Убрать материал с карточки человека.
+
+    Если материал есть только у этого человека или выбрано «у всех» — он удаляется совсем,
+    вместе с файлом и копиями на диске (signals.delete_file_from_disk). Иначе отвязывается
+    только от этого человека, у остальных остаётся. Возвращает (материал, удалён_совсем).
+    """
+    source = Source.objects.filter(tree=person.tree, pk=source_id, citations__person=person).first()
+    if source is None:
+        raise EditError(_("Такого материала у этого человека нет. Возможно, его уже удалили."))
+    person.citations.filter(source=source).delete()
+    if everywhere or not source.citations.exists():
+        source.delete()
+        return source, True
+    return source, False
 
 
 def error_text(exc: Exception) -> str:

@@ -74,7 +74,8 @@ STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 # К адресу CSS/JS добавляется ?v=<хеш содержимого>: после правки браузер сразу берёт новый файл.
 STORAGES = {
-    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    # Файлы материалов: понятные имена с пробелами, повтор — «Имя (2).jpg» (genealogy/storage.py)
+    "default": {"BACKEND": "genealogy.storage.ReadableNameStorage"},
     "staticfiles": {"BACKEND": "genealogy.static_version.VersionedStaticFilesStorage"},
 }
 # Сканы документов и фотографии источников

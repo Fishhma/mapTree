@@ -550,6 +550,126 @@ class MaterialsTest(SmallTreeMixin, TestCase):
             sf.delete()
         self.assertFalse(any(os.path.exists(p) for p in paths))
 
+    # ---------- удаление с карточки ----------
+
+    def delete(self, person, source, scope="all"):
+        return self.client.post(f"/people/{person.code}/materials/{source.pk}/delete/", {"scope": scope},
+                                headers={"X-Requested-With": "fetch"})
+
+    def test_material_of_one_person_is_deleted_with_files(self):
+        import os
+        self.upload(self.marian, name="sken.tif", content=image_bytes("TIFF"), title="Křest")
+        sf = SourceFile.objects.get()
+        paths = [sf.file.path, sf.thumbnail.path, sf.view_copy.path]
+        with self.captureOnCommitCallbacks(execute=True):
+            r = self.delete(self.marian, sf.source, scope="person")          # единственный — удаляется совсем
+        data = r.json()
+        self.assertEqual((r.status_code, data["tab"], data["count"]), (200, "memories", 0))
+        self.assertIn("Удалено", data["html"])
+        self.assertFalse(Source.objects.exists() or SourceFile.objects.exists())
+        self.assertFalse(any(os.path.exists(p) for p in paths))
+
+    def test_shared_material_can_be_removed_from_one_person_only(self):
+        self.upload(self.marian, title="Семейное фото")
+        self.upload(self.ondrej)                                               # тот же файл — общий материал
+        source = Source.objects.get()
+        html = self.client.get(f"/people/{self.marian.code}/").content.decode()
+        self.assertIn(f'data-others="{self.ondrej.full_name}"', html)        # окно предложит выбор
+        r = self.delete(self.marian, source, scope="person")
+        self.assertIn("У остальных материал остался", r.json()["html"])
+        self.assertEqual(list(source.citations.values_list("person", flat=True)), [self.ondrej.pk])
+        self.assertTrue(SourceFile.objects.exists())
+        r = self.delete(self.marian, source)                                   # у Мариана его уже нет
+        self.assertEqual(r.status_code, 400)
+
+    def test_shared_material_can_be_deleted_for_everyone(self):
+        self.upload(self.marian)
+        self.upload(self.ondrej)
+        self.delete(self.ondrej, Source.objects.get(), scope="all")
+        self.assertFalse(Source.objects.exists())
+        self.assertEqual(Citation.objects.count(), 0)
+
+    def test_material_of_other_tree_cannot_be_deleted(self):
+        self.upload(self.marian)
+        source = Source.objects.get()
+        other = User.objects.create_user("cizi", password="x")
+        Person.objects.create(tree=FamilyTree.of(other), code=self.marian.code)
+        self.client.force_login(other)
+        r = self.delete(self.marian, source)
+        self.assertEqual(r.status_code, 400)
+        self.assertTrue(Source.objects.exists())
+
+    # ---------- имена и папки файлов (genealogy/storage.py) ----------
+
+    def test_file_is_named_by_person_code_and_title(self):
+        self.upload(self.marian, title='Свадьба: «Игнац»?', name="IMG_0042.JPG")
+        sf = SourceFile.objects.get()
+        base = f"trees/{self.tree.pk}"
+        name = f"{self.marian.code} Свадьба «Игнац»"
+        self.assertEqual(sf.file.name, f"{base}/memories/{name}.jpg")
+        self.assertEqual(sf.thumbnail.name, f"{base}/thumbs/{name}.jpg")
+        self.assertIn("%20", sf.file.url)                                   # пробелы в адресе — как положено
+
+    def test_same_name_gets_a_number_and_sources_have_own_folder(self):
+        for color in ((10, 20, 30), (40, 50, 60)):
+            self.upload(self.marian, category="source", title="Matrika", name="a.png",
+                        content=image_bytes("PNG", color=color))
+        names = sorted(SourceFile.objects.values_list("file", flat=True))
+        folder = f"trees/{self.tree.pk}/sources/{self.marian.code} Matrika"
+        self.assertEqual(names, [f"{folder} (2).png", f"{folder}.png"])
+
+    def test_long_title_is_shortened_in_file_name_only(self):
+        title = "Очень длинное название " * 10
+        self.upload(self.marian, category="source", title=title, name="SKEN.TIF", content=image_bytes("TIFF"))
+        sf = SourceFile.objects.get()
+        stem = sf.file.name.rsplit("/", 1)[1].removesuffix(".tif")
+        self.assertLessEqual(len(stem), len(self.marian.code) + 1 + 80)     # название — не длиннее 80 знаков
+        self.assertFalse(stem.endswith(" "))
+        self.assertEqual(Source.objects.get().title, " ".join(title.split()))  # название на сайте — полностью
+
+    def make_old_file(self, title="Старый скан", category="source", people=()):
+        """Материал в прежней раскладке: media/sources/<год>/…, превью в thumbs/<год>/."""
+        from django.core.files.base import ContentFile
+        from django.core.files.storage import default_storage
+        source = Source.objects.create(tree=self.tree, category=category, title=title)
+        for person in people:
+            Citation.objects.create(source=source, person=person)
+        old = default_storage.save("sources/2025/scan_x7Kq.jpg", ContentFile(image_bytes()))
+        thumb = default_storage.save("thumbs/2025/scan_x7Kq.jpg", ContentFile(image_bytes(size=(80, 60))))
+        sf = SourceFile(source=source, file=old, thumbnail=thumb, view_copy="views/2025/gone.jpg")
+        sf.save()
+        return sf
+
+    def test_old_files_move_into_tree_folder_with_readable_names(self):
+        import os
+        from django.core.files.storage import default_storage
+        from .storage import relocate_files
+        sf = self.make_old_file(people=(self.ondrej, self.marian))          # первым добавлен Ondřej
+        old_paths = (sf.file.path, sf.thumbnail.path)
+        self.assertEqual(relocate_files(SourceFile, Citation), 1)
+        sf.refresh_from_db()
+        base = f"trees/{self.tree.pk}"
+        self.assertEqual(sf.file.name, f"{base}/sources/{self.ondrej.code} Старый скан.jpg")
+        self.assertEqual(sf.thumbnail.name, f"{base}/thumbs/{self.ondrej.code} Старый скан.jpg")
+        self.assertEqual(sf.view_copy.name, "")                             # пропавшая копия забыта
+        self.assertTrue(os.path.exists(sf.file.path) and os.path.exists(sf.thumbnail.path))
+        self.assertFalse(any(os.path.exists(p) for p in old_paths))
+        self.assertFalse(default_storage.exists("sources") or default_storage.exists("thumbs"))  # пустые папки убраны
+        self.assertEqual(relocate_files(SourceFile, Citation), 0)           # повторный запуск ничего не делает
+
+    def test_failed_relocation_puts_files_back(self):
+        import os
+        from unittest import mock
+        from .storage import relocate_files
+        sf = self.make_old_file(people=(self.marian,))
+        old_paths = (sf.file.path, sf.thumbnail.path)
+        with mock.patch.object(SourceFile, "save", side_effect=RuntimeError("сбой")):
+            with self.assertRaises(RuntimeError):
+                relocate_files(SourceFile, Citation)
+        from django.core.files.storage import default_storage
+        self.assertTrue(all(os.path.exists(p) for p in old_paths))
+        self.assertFalse(default_storage.exists("trees"))                   # новых папок не осталось
+
 
 @unittest.skipUnless(GED.exists(), "нет tests/rootsmagic_tree.ged")
 class ImportTest(SmallTreeMixin, TestCase):

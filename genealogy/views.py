@@ -18,8 +18,8 @@ from tree_engine.model import FuzzyDate, lifespan
 from tree_engine.render_svg import render as render_svg
 
 from .bridge import build_tree, root_id, tree_payload
-from .editing import (EditError, add_material, add_relative, delete_person, deletion_summary, error_text,
-                      save_key_events)
+from .editing import (EditError, add_material, add_relative, delete_material, delete_person, deletion_summary,
+                      error_text, save_key_events)
 from .forms import DATE_HINT, person_forms
 from .models import Event, FamilyTree, Person, Place, Source
 from .onboarding import needs_start
@@ -206,10 +206,33 @@ def add_material_view(request, code):
         return redirect(reverse("person-page", args=[code]) + "#" + MATERIAL_TABS.get(category, ("about",))[0])
     notice = (_("Такой файл уже есть: «%(title)s». Он привязан к этому человеку.") if existed
               else _("Добавлено: «%(title)s».")) % {"title": source.title}
+    return _materials_answer(request, person, category, notice, is_fetch)
+
+
+@require_POST
+def delete_material_view(request, code, source_id):
+    """Удаление с карточки материала: совсем или только у этого человека (scope=all / person)."""
+    person = get_object_or_404(Person, code=code, tree=user_tree(request))
+    is_fetch = request.headers.get("X-Requested-With") == "fetch"
+    try:
+        source, gone = delete_material(person, source_id, everywhere=request.POST.get("scope") == "all")
+    except EditError as exc:
+        if is_fetch:
+            return JsonResponse({"status": "error", "message": str(exc)}, status=400)
+        messages.error(request, str(exc))
+        return redirect("person-page", code)
+    notice = (_("Удалено: «%(title)s».") if gone
+              else _("«%(title)s» больше не относится к этому человеку. У остальных материал остался.")) \
+        % {"title": source.title}
+    return _materials_answer(request, person, source.category, notice, is_fetch)
+
+
+def _materials_answer(request, person, category, notice, is_fetch):
+    """Ответ после добавления или удаления: обновлённая вкладка (fetch) или переход на неё."""
     tab, template = MATERIAL_TABS[category]
     if not is_fetch:
         messages.success(request, notice)
-        return redirect(reverse("person-page", args=[code]) + "#" + tab)
+        return redirect(reverse("person-page", args=[person.code]) + "#" + tab)
     items = materials(person, category)
     html = render_to_string(f"genealogy/{template}",
                             {"person": person, tab: items, "notice": notice, "date_hint": DATE_HINT}, request)

@@ -164,6 +164,25 @@ dialog.add-material::backdrop { background: rgb(29 42 48 / .35); }
 .material-form h2 { margin: 0; }
 .material-form .actions { margin-top: 4px; }
 
+/* ---------- удаление материала ---------- */
+.material { position: relative; }
+.material-delete { position: absolute; top: 8px; right: 8px; z-index: 1; display: grid; place-items: center;
+  width: 34px; height: 34px; padding: 0; border: 1px solid var(--hairline); border-radius: 50%;
+  background: rgb(255 255 255 / .92); color: var(--ink); opacity: 0; transition: opacity .15s; cursor: pointer; }
+.material-delete svg { width: 18px; height: 18px; }
+.material:hover .material-delete, .material-delete:focus-visible { opacity: 1; }
+.material-delete:hover { border-color: var(--danger); color: var(--danger); }
+@media (hover: none) { .material-delete { opacity: 1; } }      /* на телефоне наведения нет — видна всегда */
+dialog.delete-material { width: min(460px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--hairline);
+  border-radius: 10px; box-shadow: 0 12px 40px rgb(29 42 48 / .25); }
+dialog.delete-material::backdrop { background: rgb(29 42 48 / .35); }
+.delete-material-form { display: grid; gap: 10px; padding: 20px 22px; }
+.delete-material-form h2, .delete-material-form p { margin: 0; }
+.delete-material-form .material-name { font: 700 17px/1.3 var(--serif); }
+.delete-material-form .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.delete-material-form[data-shared="no"] .shared,
+.delete-material-form[data-shared="yes"] .only-here { display: none; }
+
 /* ---------- зона «выберите или перетащите файл» ---------- */
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
   white-space: nowrap; }

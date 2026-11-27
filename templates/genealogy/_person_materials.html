@@ -11,6 +11,15 @@
     <ul class="materials">
       {% for m in items %}
         <li class="material">
+          <button type="button" class="material-delete" data-delete-material
+                  data-url="{% url 'person-delete-material' person.code m.source.pk %}"
+                  data-title="{{ m.source.title }}"
+                  data-others="{% for p in m.others %}{{ p.full_name }}{% if not forloop.last %}, {% endif %}{% endfor %}"
+                  aria-label="{% blocktranslate trimmed with title=m.source.title %}Удалить «{{ title }}»{% endblocktranslate %}"
+                  title="{% translate "Удалить" %}">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"
+              fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
           {% if m.image and m.image.preview_url %}
             <a class="material-img" href="{{ m.image.file.url }}" target="_blank" rel="noopener"
                data-view="{{ m.image.view_url }}" data-title="{{ m.source.title }}">

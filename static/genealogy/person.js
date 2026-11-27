@@ -207,6 +207,46 @@ document.addEventListener("submit", async (e) => {
   pane.querySelector(".notice")?.focus();
 });
 
+// ---------- Удаление материала с карточки ----------
+// Одно окно на страницу: название и «есть ещё у…» подставляются из кнопки на карточке.
+document.addEventListener("click", (e) => {
+  const button = e.target.closest("[data-delete-material]");
+  if (!button) return;
+  const dialog = document.querySelector("dialog.delete-material");
+  const form = dialog.querySelector("form");
+  form.action = button.dataset.url;
+  form.dataset.shared = button.dataset.others ? "yes" : "no";
+  form.querySelector(".material-name").textContent = button.dataset.title;
+  form.querySelector(".others").textContent = button.dataset.others;
+  materialError(form, "");
+  dialog.showModal();
+  form.querySelector(button.dataset.others ? "button.primary" : "[data-close-dialog]").focus();
+});
+
+document.addEventListener("submit", async (e) => {
+  const form = e.target;
+  if (!form.matches(".delete-material-form")) return;
+  e.preventDefault();
+  const buttons = form.querySelectorAll("button");
+  buttons.forEach((b) => { b.disabled = true; });
+  let data;
+  try {
+    const res = await fetch(form.action, {
+      method: "POST", body: new FormData(form, e.submitter), headers: { "X-Requested-With": "fetch" },
+    });
+    data = await res.json();
+  } catch {
+    data = { status: "error", message: gettext("Сервер не отвечает. Материал не удалён.") };
+  }
+  buttons.forEach((b) => { b.disabled = false; });
+  if (data.status !== "success") return materialError(form, data.message);
+  form.closest("dialog").close();
+  const pane = document.getElementById(`pane-${data.tab}`);
+  pane.innerHTML = data.html;
+  document.querySelector(`[data-count="${data.tab}"]`).textContent = data.count;
+  pane.querySelector(".notice")?.focus();
+});
+
 // ---------- Просмотр материала ----------
 // Сразу показывается превью (оно уже загружено), поверх него — оригинал, когда догрузится.
 // Колесо — масштаб к курсору, перетаскивание — сдвиг, двойной щелчок — целиком / 100 %.
