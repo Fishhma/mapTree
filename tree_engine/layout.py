@@ -962,17 +962,14 @@ class _Engine:
             else:
                 lines.append(Line("marriage", [(pts[0], bottoms[0]), (pts[0], jy)], fid))
             if fam.children:
-                # Ствол от точки брака вниз до шины, от шины — ветка к каждому ребёнку
-                # (скругляется только поворот к ребёнку). Один ребёнок — одна ломаная.
+                # К каждому ребёнку — своя ломаная от самой точки брака: ствол вниз до шины,
+                # по шине, вниз к ребёнку. Ствол у всех общий, поэтому развилка — это поворот
+                # каждой ветки, и он скругляется так же, как остальные углы (без «Т»).
+                # Ветки одной семьи рисуются одним путём (render_svg.line_paths).
                 bus_y = jy + 14 + bus_track.get(fid, 0) * TRACK_DY
-                drops = [(c, ux if abs(boxes[c].x - ux) <= SNAP_DX else boxes[c].x) for c in fam.children]
-                if len(drops) == 1:
-                    (c, cx), = drops
+                for c in fam.children:
+                    cx = ux if abs(boxes[c].x - ux) <= SNAP_DX else boxes[c].x
                     lines.append(Line("descent", [(ux, jy), (ux, bus_y), (cx, bus_y), (cx, boxes[c].y)], fid))
-                else:
-                    lines.append(Line("descent", [(ux, jy), (ux, bus_y)], fid))
-                    for c, cx in drops:
-                        lines.append(Line("descent", [(ux, bus_y), (cx, bus_y), (cx, boxes[c].y)], fid))
 
         width = max(b.left + b.width for bl in self.layers.values() for b in bl) + 40
         height = y + 20

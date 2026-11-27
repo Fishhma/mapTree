@@ -163,20 +163,34 @@ class LayoutTest(unittest.TestCase):
                 self.assertGreaterEqual(b - a, CARD_W)
 
     def test_lines_start_from_union_point(self):
-        # Один ствол от точки брака, от шины — ветки к детям; каждая ветка начинается на стволе.
+        # К каждому ребёнку — ломаная от самой точки брака: ствол общий, развилка — поворот ветки.
         t = build({"f": ("Отец", "M", None), "m": ("Мать", "F", None),
                    "a": ("A", "M", None), "b": ("B", "F", None), "c": ("C", "M", None)},
                   [("fam", ["f", "m"], ["a", "b", "c"])])
         lay = compute_layout(t, "a")
         u = lay.unions["fam"]
         descents = [ln.points for ln in lay.lines if ln.kind == "descent"]
-        trunks = [p for p in descents if p[0] == (u.x, u.y)]
-        self.assertEqual(len(trunks), 1)
-        bus_y = trunks[0][-1][1]
-        self.assertEqual(len(descents), 4)
-        for p in descents:
-            if p is not trunks[0]:
-                self.assertEqual(p[0], (u.x, bus_y))
+        self.assertEqual(len(descents), 3)
+        self.assertTrue(all(p[0] == (u.x, u.y) for p in descents))
+        self.assertEqual(len({p[1] for p in descents}), 1)                  # одна шина на всех
+        self.assertEqual({p[-1] for p in descents},
+                         {(lay.boxes[c].x, lay.boxes[c].y) for c in "abc"})
+
+    def test_fork_is_rounded_and_drawn_as_one_path(self):
+        """Развилка без «Т»: ветка вбок отходит от ствола дугой; ветки семьи — один путь."""
+        from tree_engine.render_svg import line_paths
+        t = build({"f": ("Отец", "M", None), "m": ("Мать", "F", None),
+                   "a": ("A", "M", None), "b": ("B", "F", None), "c": ("C", "M", None)},
+                  [("fam", ["f", "m"], ["a", "b", "c"])])
+        lay = compute_layout(t, "a")
+        u = lay.unions["fam"]
+        paths = [d for kind, fid, d in line_paths(lay.lines) if kind == "descent"]
+        self.assertEqual(len(paths), 1)                                      # один путь на семью
+        for branch in paths[0].split("M ")[1:]:
+            end_x = float(branch.split()[-2])
+            if abs(end_x - u.x) > 1:                                        # ребёнок не под точкой
+                first_turn = branch.split("Q ")[1].split()[:2]
+                self.assertEqual(float(first_turn[0]), round(u.x, 1))       # дуга — прямо на стволе
 
     def test_only_child_almost_under_union_gets_straight_line(self):
         t = build({"p": ("Отец", "M", None), "c": ("Сын", "M", None)}, [("fam", ["p"], ["c"])])

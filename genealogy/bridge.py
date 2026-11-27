@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from tree_engine import model as engine
 from tree_engine.layout import CARD_H, CARD_W, compute_layout
-from tree_engine.render_svg import line_jumps, rounded_path
+from tree_engine.render_svg import line_paths
 
 from .models import Event, Family, FamilyTree, Person
 
@@ -72,8 +72,7 @@ def tree_payload(family_tree: FamilyTree) -> dict:
                   for b in layout.boxes.values()],
         "unions": [{"id": u.fid, "x": round(u.x, 1), "y": round(u.y, 1)}
                    for u in layout.unions.values()],
-        "lines": [{"kind": ln.kind, "family": ln.fid, "d": rounded_path(ln.points, jumps=jumps)}
-                  for ln, jumps in zip(layout.lines, line_jumps(layout.lines))],
+        "lines": [{"kind": kind, "family": fid, "d": d} for kind, fid, d in line_paths(layout.lines)],
         "rows": [{"gen": g, "y": y} for g, y in sorted(layout.rows.items())],
         "width": round(layout.width), "height": round(layout.height),
         "card": {"w": CARD_W, "h": CARD_H},

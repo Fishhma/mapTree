@@ -55,6 +55,18 @@ def line_jumps(lines: list[Line]) -> list[list[tuple[float, float]]]:
     return out
 
 
+def line_paths(lines: list[Line]) -> list[tuple[str, str, str]]:
+    """Линии → SVG-пути (kind, fid, d): углы скруглены, через чужие вертикали — мостики.
+
+    Ветки к детям одной семьи начинаются общим стволом и склеиваются в один путь:
+    так общий ствол прорисовывается один раз и не выглядит толще остальных линий.
+    """
+    merged: dict[tuple[str, str], list[str]] = {}
+    for line, jumps in zip(lines, line_jumps(lines)):
+        merged.setdefault((line.kind, line.fid), []).append(rounded_path(line.points, jumps=jumps))
+    return [(kind, fid, " ".join(parts)) for (kind, fid), parts in merged.items()]
+
+
 def rounded_path(points: list[tuple[float, float]], radius: float = CORNER_R,
                  jumps: list[tuple[float, float]] = ()) -> str:
     """Ломаная → SVG-путь со скруглёнными углами (дуга-кривая вместо прямого угла).
@@ -115,11 +127,10 @@ def render(tree: Tree, layout: Layout, root: str | None = None, title: str = "")
                    f'stroke="{COLORS["muted"]}" stroke-width="1"/>')
 
     # линии
-    for line, jumps in zip(layout.lines, line_jumps(layout.lines)):
-        d = rounded_path(line.points, jumps=jumps)
-        w = 1.6 if line.kind == "marriage" else 1.3
+    for kind, fid, d in line_paths(layout.lines):
+        w = 1.6 if kind == "marriage" else 1.3
         out.append(f'<path d="{d}" fill="none" stroke="{COLORS["line"]}" stroke-width="{w}" '
-                   f'stroke-linejoin="round" data-family="{escape(line.fid)}"/>')
+                   f'stroke-linejoin="round" data-family="{escape(fid)}"/>')
     for u in layout.unions.values():
         out.append(f'<circle cx="{u.x:.1f}" cy="{u.y:.1f}" r="3.2" fill="{COLORS["line"]}"/>')
 
