@@ -11,7 +11,7 @@ from django.db.migrations.executor import MigrationExecutor
 from django.test import Client, TestCase, TransactionTestCase
 from django.utils import timezone
 
-from .models import Event, Family, FamilyTree, Invitation, Person, Place, Source, SourceFile
+from .models import Citation, Event, Family, FamilyTree, Invitation, Person, Place, Source, SourceFile
 
 GED = Path(__file__).resolve().parent.parent / "tests" / "rootsmagic_tree.ged"
 
@@ -420,6 +420,15 @@ class PersonPageTest(SmallTreeMixin, TestCase):
         self.assertNotContains(self.client.get("/"), "/admin/")
 
 
+def image_bytes(fmt="JPEG", size=(1600, 1200), mode="RGB", color=(120, 90, 60)) -> bytes:
+    """Настоящее маленькое изображение для тестов загрузки (вымышленное, однотонное)."""
+    from io import BytesIO
+    from PIL import Image
+    out = BytesIO()
+    Image.new(mode, size, color).save(out, fmt)
+    return out.getvalue()
+
+
 class MaterialsTest(SmallTreeMixin, TestCase):
     """«Добавить» в «Источниках» и «Воспоминаниях»: изображение + название + дата."""
 
@@ -435,8 +444,9 @@ class MaterialsTest(SmallTreeMixin, TestCase):
         override.enable()
         self.addCleanup(override.disable)
 
-    def upload(self, person, category="memory", name="svadba.jpg", content=b"jpeg-bytes", **fields):
+    def upload(self, person, category="memory", name="svadba.jpg", content=None, **fields):
         from django.core.files.uploadedfile import SimpleUploadedFile
+        content = image_bytes() if content is None else content
         data = {"category": category, "file": SimpleUploadedFile(name, content), **fields}
         return self.client.post(f"/people/{person.code}/materials/", data, headers={"X-Requested-With": "fetch"})
 
@@ -455,7 +465,7 @@ class MaterialsTest(SmallTreeMixin, TestCase):
         self.assertEqual(len(page.context["sources"]), 0)
 
     def test_title_defaults_to_file_name(self):
-        self.upload(self.marian, category="source", name="Narozeni Anna 1890.png")
+        self.upload(self.marian, category="source", name="Narozeni Anna 1890.png", content=image_bytes("PNG"))
         self.assertEqual(Source.objects.get().title, "Narozeni Anna 1890")
 
     def test_same_file_is_stored_once_and_shared(self):
@@ -480,7 +490,65 @@ class MaterialsTest(SmallTreeMixin, TestCase):
     def test_page_has_add_buttons_and_delete_block_at_bottom(self):
         html = self.client.get(f"/people/{self.uncle.code}/").content.decode()
         self.assertEqual(html.count("data-add-material"), 2)
+        self.assertEqual(html.count("data-dropzone"), 2)                  # зона «выберите или перетащите»
+        self.assertIn('<dialog class="viewer"', html)
         self.assertGreater(html.index("danger-zone"), html.index("about-side"))
+
+    def test_card_shows_small_sharp_preview_and_viewer_gets_original(self):
+        from PIL import Image
+        self.upload(self.marian, category="source", name="matrika.jpg", content=image_bytes(size=(3000, 2000)))
+        sf = SourceFile.objects.get()
+        with Image.open(sf.thumbnail.path) as thumb:
+            self.assertEqual((thumb.format, thumb.size), ("JPEG", (800, 533)))
+        self.assertFalse(sf.view_copy)                                    # JPEG браузер покажет сам
+        html = self.client.get(f"/people/{self.marian.code}/").content.decode()
+        self.assertIn(f'src="{sf.thumbnail.url}"', html)
+        self.assertIn(f'data-view="{sf.file.url}"', html)
+
+    def test_tiff_gets_jpeg_preview_and_viewing_copy(self):
+        from PIL import Image
+        self.upload(self.marian, category="source", name="sken.tif",
+                    content=image_bytes("TIFF", size=(4000, 3000), mode="I;16", color=40000))
+        sf = SourceFile.objects.get()
+        with Image.open(sf.view_copy.path) as view:
+            self.assertEqual((view.format, view.size), ("JPEG", (3000, 2250)))
+        html = self.client.get(f"/people/{self.marian.code}/").content.decode()
+        self.assertIn(f'src="{sf.thumbnail.url}"', html)
+        self.assertIn(f'data-view="{sf.view_copy.url}"', html)
+
+    def test_transparent_and_palette_images_get_white_background(self):
+        from io import BytesIO
+        from PIL import Image
+        from .images import jpeg_copy
+        for mode, color in (("RGBA", (0, 0, 0, 0)), ("P", 3), ("LA", (0, 0)), ("CMYK", (0, 0, 0, 0))):
+            with Image.open(BytesIO(jpeg_copy(BytesIO(image_bytes("TIFF", (50, 40), mode, color)), 800).read())) as im:
+                self.assertEqual((im.mode, im.size), ("RGB", (50, 40)), mode)
+
+    def test_broken_image_is_rejected(self):
+        r = self.upload(self.marian, name="svadba.jpg", content=b"not really a jpeg")
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("не читается", r.json()["message"])
+        self.assertFalse(SourceFile.objects.exists())
+
+    def test_old_files_get_preview_on_first_show(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        source = Source.objects.create(tree=self.tree, category="memory", title="Старое фото")
+        Citation.objects.create(source=source, person=self.marian)
+        sf = SourceFile.objects.create(source=source, file=SimpleUploadedFile("stare.png", image_bytes("PNG")))
+        self.assertFalse(sf.thumbnail)
+        self.client.get(f"/people/{self.marian.code}/")
+        sf.refresh_from_db()
+        self.assertTrue(sf.thumbnail)
+
+    def test_copies_are_deleted_from_disk_with_the_file(self):
+        import os
+        self.upload(self.marian, name="sken.tiff", content=image_bytes("TIFF"))
+        sf = SourceFile.objects.get()
+        paths = [sf.file.path, sf.thumbnail.path, sf.view_copy.path]
+        self.assertTrue(all(os.path.exists(p) for p in paths))
+        with self.captureOnCommitCallbacks(execute=True):
+            sf.delete()
+        self.assertFalse(any(os.path.exists(p) for p in paths))
 
 
 @unittest.skipUnless(GED.exists(), "нет tests/rootsmagic_tree.ged")

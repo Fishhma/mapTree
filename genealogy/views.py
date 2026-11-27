@@ -177,6 +177,8 @@ def materials(person, category) -> list[dict]:
             continue
         seen.add(source.pk)
         files = list(source.files.all())
+        for f in files:
+            f.ensure_copies()
         others = {x.person_id: x.person for x in source.citations.all() if x.person_id != person.pk}
         items.append({"source": source, "image": next((f for f in files if f.is_image), None),
                       "files": files, "others": list(others.values())})

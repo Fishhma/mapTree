@@ -11,6 +11,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils.translation import gettext as _
 
+from .images import IMAGE_ERRORS, check_image, make_copies
 from .models import Citation, Event, Family, Person, Place, Source, SourceFile
 
 RELATIONS = ("child", "spouse", "parent", "sibling")
@@ -176,6 +177,10 @@ def add_material(person: Person, category: str, upload, title: str = "", date: s
         raise EditError(_("Выберите изображение."))
     if Path(upload.name).suffix.lower().lstrip(".") not in IMAGE_EXTENSIONS:
         raise EditError(_("Можно загрузить только изображение: JPG, PNG, GIF, WEBP, TIFF или BMP."))
+    try:
+        check_image(upload)
+    except IMAGE_ERRORS:
+        raise EditError(_("Файл не читается как изображение. Возможно, он повреждён.")) from None
     digest = file_sha256(upload)
     same = SourceFile.objects.select_related("source").filter(
         sha256=digest, source__category=category, source__tree=person.tree).first()
@@ -186,7 +191,7 @@ def add_material(person: Person, category: str, upload, title: str = "", date: s
             tree=person.tree, category=category, title=" ".join(title.split()) or Path(upload.name).stem,
             kind=Source.Kind.PHOTO if category == Source.Category.MEMORY else Source.Kind.OTHER,
             date=" ".join(date.split()))
-        SourceFile.objects.create(source=source, file=upload, sha256=digest)
+        make_copies(SourceFile.objects.create(source=source, file=upload, sha256=digest))
         existed = False
     Citation.objects.get_or_create(source=source, person=person, event=None)
     return source, existed

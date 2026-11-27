@@ -24,10 +24,11 @@ def drop_empty_families(sender, instance, **kwargs):
 
 @receiver(post_delete, sender=SourceFile)
 def delete_file_from_disk(sender, instance, **kwargs):
-    """Файл материала (скан, фото) удаляется с диска вместе с записью о нём.
+    """Файл материала (скан, фото) и его уменьшенные копии удаляются с диска вместе с записью о нём.
 
     Только после успешного завершения транзакции: если удаление откатится, файл останется.
     """
-    if instance.file:
-        name, storage = instance.file.name, instance.file.storage
-        transaction.on_commit(lambda: storage.delete(name))
+    for field in (instance.file, instance.thumbnail, instance.view_copy):   # оригинал и его копии
+        if field:
+            name, storage = field.name, field.storage
+            transaction.on_commit(lambda name=name, storage=storage: storage.delete(name))

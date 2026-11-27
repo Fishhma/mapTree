@@ -357,6 +357,9 @@ class SourceFile(models.Model):
     caption = models.CharField(_("подпись"), max_length=255, blank=True)
     sha256 = models.CharField(_("отпечаток файла"), max_length=64, blank=True, db_index=True, editable=False,
                               help_text=_("По нему узнаётся повторная загрузка того же файла."))
+    # Уменьшенные JPEG-копии (genealogy/images.py): превью для карточки и, для TIFF, копия для просмотра.
+    thumbnail = models.FileField(_("превью"), upload_to="thumbs/%Y/", blank=True, editable=False)
+    view_copy = models.FileField(_("копия для просмотра"), upload_to="views/%Y/", blank=True, editable=False)
 
     class Meta:
         verbose_name = _("файл")
@@ -367,7 +370,27 @@ class SourceFile(models.Model):
 
     @property
     def is_image(self) -> bool:
-        return self.file.name.lower().rsplit(".", 1)[-1] in {"jpg", "jpeg", "png", "gif", "webp", "tif", "tiff"}
+        return self.file.name.lower().rsplit(".", 1)[-1] in {"jpg", "jpeg", "png", "gif", "webp", "tif", "tiff",
+                                                             "bmp"}
+
+    def ensure_copies(self) -> None:
+        """Файлы, загруженные до появления превью, получают его при первом показе."""
+        if self.is_image and not self.thumbnail:
+            from .images import make_copies
+            make_copies(self)
+
+    @property
+    def preview_url(self) -> str:
+        """Картинка для карточки: превью, если есть; иначе оригинал (если браузер его покажет)."""
+        from .images import BROWSER_FORMATS, extension
+        if self.thumbnail:
+            return self.thumbnail.url
+        return self.file.url if extension(self.file.name) in BROWSER_FORMATS else ""
+
+    @property
+    def view_url(self) -> str:
+        """Картинка для просмотрщика: оригинал; для TIFF — большая JPEG-копия."""
+        return self.view_copy.url if self.view_copy else self.file.url
 
 
 class Citation(models.Model):

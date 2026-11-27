@@ -70,53 +70,57 @@ msgstr "Please type “%(phrase)s”."
 msgid "Генеалогия"
 msgstr "Genealogy"
 
-#: genealogy/editing.py:63
+#: genealogy/editing.py:64
 msgid "Неизвестный вид родства."
 msgstr "Unknown kind of relationship."
 
-#: genealogy/editing.py:66
+#: genealogy/editing.py:67
 msgid "У человека уже указаны оба родителя."
 msgstr "Both parents of this person are already set."
 
-#: genealogy/editing.py:136
+#: genealogy/editing.py:137
 msgid "События и факты: %(n)s"
 msgstr "Events and facts: %(n)s"
 
-#: genealogy/editing.py:137
+#: genealogy/editing.py:138
 msgid "Варианты имени: %(n)s"
 msgstr "Name variants: %(n)s"
 
-#: genealogy/editing.py:138
+#: genealogy/editing.py:139
 msgid "Ссылки на источники: %(n)s (сами источники останутся)"
 msgstr "Source links: %(n)s (the sources themselves stay)"
 
-#: genealogy/editing.py:174
+#: genealogy/editing.py:175
 msgid "Неизвестный раздел."
 msgstr "Unknown section."
 
-#: genealogy/editing.py:176
+#: genealogy/editing.py:177
 msgid "Выберите изображение."
 msgstr "Choose an image."
 
-#: genealogy/editing.py:178
+#: genealogy/editing.py:179
 msgid "Можно загрузить только изображение: JPG, PNG, GIF, WEBP, TIFF или BMP."
 msgstr "Only images can be uploaded: JPG, PNG, GIF, WEBP, TIFF or BMP."
 
-#: genealogy/editing.py:71
+#: genealogy/editing.py:72
 msgid "Этот союз не относится к выбранному человеку."
 msgstr "This union does not belong to the selected person."
 
-#: genealogy/editing.py:73
+#: genealogy/editing.py:74
 msgid "У этой семьи уже указаны оба родителя."
 msgstr "This family already has both parents."
 
-#: genealogy/editing.py:149
+#: genealogy/editing.py:150
 msgid "Удалить нельзя: %(reasons)s."
 msgstr "Cannot delete: %(reasons)s."
 
-#: genealogy/editing.py:151
+#: genealogy/editing.py:152
 msgid "Номер не совпадает. Чтобы удалить, введите %(code)s."
 msgstr "The number does not match. To delete, type %(code)s."
+
+#: genealogy/editing.py:183
+msgid "Файл не читается как изображение. Возможно, он повреждён."
+msgstr "The file cannot be read as an image. It may be damaged."
 
 #: genealogy/forms.py:12
 msgid "10.08.1962 · около 1850 · до 1790 · после 1900 · 1850-52 · 1850/51"
@@ -262,7 +266,7 @@ msgstr "short biography"
 
 #: genealogy/models.py:134
 #: genealogy/models.py:230
-#: genealogy/models.py:378
+#: genealogy/models.py:401
 msgid "человек"
 msgstr "person"
 
@@ -363,7 +367,7 @@ msgid "заметки / расшифровка"
 msgstr "notes / transcription"
 
 #: genealogy/models.py:334
-#: genealogy/models.py:376
+#: genealogy/models.py:399
 msgid "источник"
 msgstr "source"
 
@@ -372,7 +376,7 @@ msgid "источники"
 msgstr "sources"
 
 #: genealogy/models.py:356
-#: genealogy/models.py:362
+#: genealogy/models.py:365
 msgid "файл"
 msgstr "file"
 
@@ -384,19 +388,27 @@ msgstr "caption"
 msgid "отпечаток файла"
 msgstr "file fingerprint"
 
-#: genealogy/models.py:363
+#: genealogy/models.py:361
+msgid "превью"
+msgstr "preview"
+
+#: genealogy/models.py:362
+msgid "копия для просмотра"
+msgstr "viewing copy"
+
+#: genealogy/models.py:366
 msgid "файлы (сканы, фото)"
 msgstr "files (scans, photos)"
 
-#: genealogy/models.py:381
+#: genealogy/models.py:404
 msgid "где именно"
 msgstr "where exactly"
 
-#: genealogy/models.py:385
+#: genealogy/models.py:408
 msgid "ссылка на источник"
 msgstr "source link"
 
-#: genealogy/models.py:386
+#: genealogy/models.py:409
 msgid "ссылки на источники"
 msgstr "source links"
 
@@ -598,11 +610,11 @@ msgstr "Archive, book, family album…"
 msgid "По нему узнаётся повторная загрузка того же файла."
 msgstr "Used to recognise a repeated upload of the same file."
 
-#: genealogy/models.py:380
+#: genealogy/models.py:403
 msgid "событие"
 msgstr "event"
 
-#: genealogy/models.py:382
+#: genealogy/models.py:405
 msgid "Страница, строка, кто на фото слева направо…"
 msgstr "Page, line, who is in the photo from left to right…"
 
@@ -662,7 +674,7 @@ msgstr "Birth of a son"
 msgid "Рождение дочери"
 msgstr "Birth of a daughter"
 
-#: genealogy/views.py:226
+#: genealogy/views.py:228
 msgid "Изменения сохранены."
 msgstr "Changes saved."
 
@@ -670,15 +682,15 @@ msgstr "Changes saved."
 msgid "Древо пустое"
 msgstr "The tree is empty"
 
-#: genealogy/views.py:205
+#: genealogy/views.py:207
 msgid "Такой файл уже есть: «%(title)s». Он привязан к этому человеку."
 msgstr "This file already exists: “%(title)s”. It has been linked to this person."
 
-#: genealogy/views.py:206
+#: genealogy/views.py:208
 msgid "Добавлено: «%(title)s»."
 msgstr "Added: “%(title)s”."
 
-#: genealogy/views.py:220
+#: genealogy/views.py:222
 msgid "Изменений нет."
 msgstr "No changes."
 
@@ -687,11 +699,11 @@ msgstr "No changes."
 msgid "Неверный запрос."
 msgstr "Invalid request."
 
-#: genealogy/views.py:250
+#: genealogy/views.py:252
 msgid "%(code)s удалён(а)."
 msgstr "%(code)s deleted."
 
-#: genealogy/views.py:265
+#: genealogy/views.py:267
 msgid "Проверьте выделенные поля."
 msgstr "Check the highlighted fields."
 
@@ -760,7 +772,7 @@ msgid "Ключевые сведения"
 msgstr "Key facts"
 
 #: templates/genealogy/_person_about.html:25
-#: templates/genealogy/_person_materials.html:49
+#: templates/genealogy/_person_materials.html:71
 #: templates/genealogy/_start.html:38
 msgid "Даты можно писать так:"
 msgstr "Dates can be written like this:"
@@ -800,7 +812,7 @@ msgid "Жизнеописание"
 msgstr "Biography"
 
 #: templates/genealogy/_person_about.html:55
-#: templates/genealogy/_person_materials.html:52
+#: templates/genealogy/_person_materials.html:75
 #: templates/genealogy/account.html:28
 msgid "Сохранить"
 msgstr "Save"
@@ -816,7 +828,7 @@ msgstr "Events"
 #: templates/genealogy/_person_about.html:76
 #: templates/genealogy/_person_about.html:42
 #: templates/genealogy/_person_about.html:45
-#: templates/genealogy/_person_materials.html:33
+#: templates/genealogy/_person_materials.html:34
 msgid "Пока нет"
 msgstr "None yet"
 
@@ -896,29 +908,41 @@ msgstr "<strong>%(name)s</strong> will be deleted — permanently."
 msgid "Добавить"
 msgstr "Add"
 
-#: templates/genealogy/_person_materials.html:18
+#: templates/genealogy/_person_materials.html:19
 msgid "нет изображения"
 msgstr "no image"
 
-#: templates/genealogy/_person_materials.html:24
+#: templates/genealogy/_person_materials.html:25
 msgid "Также у:"
 msgstr "Also with:"
 
-#: templates/genealogy/_person_materials.html:43
-msgid "Изображение"
-msgstr "Image"
+#: templates/genealogy/_person_materials.html:57
+msgid "Выбрать файл"
+msgstr "Choose a file"
 
-#: templates/genealogy/_person_materials.html:47
+#: templates/genealogy/_person_materials.html:58
+msgid "JPG, PNG, TIFF, WEBP, GIF или BMP"
+msgstr "JPG, PNG, TIFF, WEBP, GIF or BMP"
+
+#: templates/genealogy/_person_materials.html:65
+msgid "Заменить"
+msgstr "Replace"
+
+#: templates/genealogy/_person_materials.html:69
 msgid "Название"
 msgstr "Title"
 
-#: templates/genealogy/_person_materials.html:48
+#: templates/genealogy/_person_materials.html:70
 msgid "Дата события"
 msgstr "Event date"
 
-#: templates/genealogy/_person_materials.html:53
+#: templates/genealogy/_person_materials.html:76
 msgid "Отмена"
 msgstr "Cancel"
+
+#: templates/genealogy/_person_materials.html:54
+msgid "<b>Выберите</b> или <b>перетащите</b> один файл"
+msgstr "<b>Choose</b> or <b>drag</b> one file here"
 
 #: templates/genealogy/_person_memories.html:1
 #: templates/genealogy/person.html:23
@@ -1136,6 +1160,36 @@ msgstr "Card sections"
 #: templates/genealogy/person.html:21
 msgid "О человеке"
 msgstr "About"
+
+#: templates/genealogy/person.html:40
+#: templates/genealogy/person.html:40
+msgid "Уменьшить"
+msgstr "Zoom out"
+
+#: templates/genealogy/person.html:41
+msgid "Целиком (0)"
+msgstr "Fit to screen (0)"
+
+#: templates/genealogy/person.html:41
+msgid "Целиком"
+msgstr "Fit"
+
+#: templates/genealogy/person.html:42
+#: templates/genealogy/person.html:42
+msgid "Увеличить"
+msgstr "Zoom in"
+
+#: templates/genealogy/person.html:43
+msgid "Открыть файл"
+msgstr "Open file"
+
+#: templates/genealogy/person.html:44
+msgid "Закрыть"
+msgstr "Close"
+
+#: templates/genealogy/person.html:44
+msgid "Закрыть (Esc)"
+msgstr "Close (Esc)"
 
 #: templates/genealogy/tree.html:6
 #: templates/genealogy/tree.html:13

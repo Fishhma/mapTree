@@ -11,9 +11,10 @@
     <ul class="materials">
       {% for m in items %}
         <li class="material">
-          {% if m.image %}
-            <a class="material-img" href="{{ m.image.file.url }}" target="_blank" rel="noopener">
-              <img src="{{ m.image.file.url }}" alt="{{ m.source.title }}" loading="lazy"></a>
+          {% if m.image and m.image.preview_url %}
+            <a class="material-img" href="{{ m.image.file.url }}" target="_blank" rel="noopener"
+               data-view="{{ m.image.view_url }}" data-title="{{ m.source.title }}">
+              <img src="{{ m.image.preview_url }}" alt="{{ m.source.title }}" loading="lazy" decoding="async"></a>
           {% else %}
             <div class="material-img empty-img" aria-hidden="true">{% translate "нет изображения" %}</div>
           {% endif %}
@@ -39,14 +40,36 @@
     {% csrf_token %}
     <input type="hidden" name="category" value="{{ category }}">
     <h2 id="add-{{ category }}-title">{{ add_title }}</h2>
-    <label class="field">
-      <span>{% translate "Изображение" %}</span>
-      <input type="file" name="file" accept="image/*" required>
-    </label>
-    <img class="preview" alt="" hidden>
+    <div class="dropzone" data-dropzone>
+      <input type="file" name="file" id="file-{{ category }}" class="visually-hidden"
+             accept="image/*,.tif,.tiff" aria-describedby="formats-{{ category }}">
+      <label for="file-{{ category }}" class="drop-empty">
+        <svg class="drop-icon" viewBox="0 0 48 48" aria-hidden="true">
+          <rect x="8" y="10" width="26" height="30" rx="3" fill="none" stroke="currentColor" stroke-width="2.5"
+                transform="rotate(-10 21 25)"/>
+          <rect x="16" y="12" width="26" height="30" rx="3" fill="var(--surface)" stroke="currentColor" stroke-width="2.5"/>
+          <circle cx="23" cy="21" r="2.6" fill="currentColor"/>
+          <path d="M17 38l8-9 5 5 4-4 8 8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+        </svg>
+        <span class="drop-text">{% blocktranslate trimmed %}
+          <b>Выберите</b> или <b>перетащите</b> один файл
+        {% endblocktranslate %}</span>
+        <span class="drop-link">{% translate "Выбрать файл" %}</span>
+        <span class="hint" id="formats-{{ category }}">{% translate "JPG, PNG, TIFF, WEBP, GIF или BMP" %}</span>
+      </label>
+      <div class="drop-chosen" hidden>
+        <img class="preview" alt="">
+        <div class="drop-file">
+          <span class="file-name"></span>
+          <span class="file-size hint"></span>
+          <button type="button" class="link-button" data-replace-file>{% translate "Заменить" %}</button>
+        </div>
+      </div>
+    </div>
     <label class="field"><span>{% translate "Название" %}</span><input name="title" autocomplete="off" maxlength="255"></label>
     <label class="field"><span>{% translate "Дата события" %}</span><input name="date" autocomplete="off" maxlength="60"></label>
     <p class="hint">{% translate "Даты можно писать так:" %} {{ date_hint }}</p>
+    <div class="upload-progress" hidden><div class="bar"></div></div>
     <p class="error" role="alert" hidden></p>
     <div class="actions">
       <button type="submit" class="primary">{% translate "Сохранить" %}</button>

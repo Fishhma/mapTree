@@ -30,6 +30,22 @@
   <div data-pane="sources" role="tabpanel" id="pane-sources" hidden>{% include "genealogy/_person_sources.html" %}</div>
   <div data-pane="memories" role="tabpanel" id="pane-memories" hidden>{% include "genealogy/_person_memories.html" %}</div>
 </main>
+
+{# Просмотр материала: сразу превью, затем оригинал; колесо — масштаб, перетаскивание — сдвиг. #}
+<dialog class="viewer" aria-labelledby="viewer-title">
+  <div class="viewer-bar">
+    <strong id="viewer-title"></strong>
+    <span class="viewer-status" role="status"></span>
+    <div class="viewer-tools">
+      <button type="button" data-zoom="out" aria-label="{% translate "Уменьшить" %}" title="{% translate "Уменьшить" %}">−</button>
+      <button type="button" data-zoom="fit" title="{% translate "Целиком (0)" %}">{% translate "Целиком" %}</button>
+      <button type="button" data-zoom="in" aria-label="{% translate "Увеличить" %}" title="{% translate "Увеличить" %}">+</button>
+      <a class="button" data-original target="_blank" rel="noopener">{% translate "Открыть файл" %}</a>
+      <button type="button" data-close-dialog aria-label="{% translate "Закрыть" %}" title="{% translate "Закрыть (Esc)" %}">✕</button>
+    </div>
+  </div>
+  <div class="viewer-stage"><img alt="" draggable="false"></div>
+</dialog>
 <script src="{% url 'jsi18n' %}?l={{ LANGUAGE_CODE }}"></script>
 <script src="{% static 'genealogy/person.js' %}"></script>
 </body>

@@ -13,9 +13,42 @@ msgstr ""
 msgid "Сервер не отвечает. Изменения не сохранены."
 msgstr "Server neodpovídá. Změny nebyly uloženy."
 
-#: static/genealogy/person.js:123
+#: static/genealogy/person.js:99
+msgid "%s МБ"
+msgstr "%s MB"
+
+#: static/genealogy/person.js:100
+msgid "%s КБ"
+msgstr "%s kB"
+
+#: static/genealogy/person.js:124
+msgid "Можно добавить только один файл."
+msgstr "Lze přidat jen jeden soubor."
+
+#: static/genealogy/person.js:126
+msgid "Можно загрузить только изображение: JPG, PNG, GIF, WEBP, TIFF или BMP."
+msgstr "Lze nahrát jen obrázek: JPG, PNG, GIF, WEBP, TIFF nebo BMP."
+
+#: static/genealogy/person.js:178
+#: static/genealogy/person.js:179
 msgid "Сервер не отвечает. Материал не добавлен."
 msgstr "Server neodpovídá. Materiál nebyl přidán."
+
+#: static/genealogy/person.js:189
+msgid "Выберите изображение."
+msgstr "Vyberte obrázek."
+
+#: static/genealogy/person.js:263
+msgid "Загрузка оригинала…"
+msgstr "Načítání originálu…"
+
+#: static/genealogy/person.js:269
+msgid "%s × %s пикс."
+msgstr "%s × %s px"
+
+#: static/genealogy/person.js:271
+msgid "Оригинал не загрузился."
+msgstr "Originál se nepodařilo načíst."
 
 #: static/genealogy/start.js:32
 msgid "Сервер ответил ошибкой."

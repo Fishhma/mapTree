@@ -162,8 +162,57 @@ dialog.add-material { width: min(460px, calc(100vw - 32px)); padding: 0; border:
 dialog.add-material::backdrop { background: rgb(29 42 48 / .35); }
 .material-form { display: grid; gap: 12px; padding: 20px 22px; }
 .material-form h2 { margin: 0; }
-.material-form .preview { max-width: 100%; max-height: 240px; object-fit: contain; border-radius: 6px;
-  border: 1px solid var(--hairline); background: var(--paper); }
 .material-form .actions { margin-top: 4px; }
+
+/* ---------- зона «выберите или перетащите файл» ---------- */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  white-space: nowrap; }
+.dropzone { padding: 10px; border: 1px solid var(--hairline); border-radius: 10px; }
+.drop-empty { display: grid; justify-items: center; gap: 6px; padding: 26px 16px; border: 2px dashed transparent;
+  border-radius: 8px; background: var(--paper); text-align: center; cursor: pointer;
+  transition: border-color .15s, background .15s; }
+.drop-empty[hidden] { display: none; }
+.drop-icon { width: 46px; height: 46px; color: var(--muted); }
+.drop-text { font-size: 15px; }
+.drop-link { color: var(--male); }
+.drop-empty:hover .drop-link { text-decoration: underline; }
+.dropzone.dragover .drop-empty, .dropzone.dragover .drop-chosen { border-color: var(--male); background: #e3f1f5; }
+.dropzone:has(input:focus-visible) .drop-empty { outline: 2px solid var(--ink); outline-offset: 2px; }
+.drop-chosen { display: flex; gap: 12px; align-items: center; padding: 6px; border: 2px dashed transparent;
+  border-radius: 8px; }
+.drop-chosen[hidden] { display: none; }
+.drop-chosen .preview { flex: none; width: 96px; height: 96px; object-fit: cover; border-radius: 6px;
+  border: 1px solid var(--hairline); background: var(--paper); }
+.drop-chosen .preview[hidden] { display: block; visibility: hidden; }   /* TIFF: браузер не покажет — место остаётся */
+.drop-file { display: grid; gap: 2px; min-width: 0; }
+.file-name { overflow-wrap: anywhere; font-weight: 700; }
+.link-button { justify-self: start; padding: 0; border: 0; background: none; color: var(--male); cursor: pointer; }
+.link-button:hover { text-decoration: underline; }
+.upload-progress { height: 6px; overflow: hidden; border-radius: 3px; background: var(--paper); }
+.upload-progress .bar { width: 0; height: 100%; background: var(--male); transition: width .2s; }
+
+/* ---------- просмотр материала ---------- */
+.material-img[data-view] { cursor: zoom-in; }
+dialog.viewer { width: 100vw; max-width: none; height: 100vh; max-height: none; margin: 0; padding: 0; border: 0;
+  background: #161e22; color: #f2f4f4; }
+dialog.viewer[open] { display: flex; flex-direction: column; }
+dialog.viewer::backdrop { background: #161e22; }
+.viewer-bar { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: #1d2a30; }
+.viewer-bar strong { overflow: hidden; font: 700 17px/1.3 var(--serif); white-space: nowrap; text-overflow: ellipsis; }
+.viewer-status { flex: 1; color: #a9b5b9; font-size: 13px; white-space: nowrap; }
+.viewer-tools { display: flex; gap: 6px; }
+.viewer-tools button, .viewer-tools .button { min-width: 36px; padding: 6px 11px; border: 1px solid #44565e;
+  border-radius: 6px; background: transparent; color: inherit; text-decoration: none; font-size: 14px; cursor: pointer; }
+.viewer-tools button:hover, .viewer-tools .button:hover { border-color: #a9b5b9; }
+.viewer-tools :focus-visible { outline: 2px solid #f2f4f4; outline-offset: 1px; }
+.viewer-stage { position: relative; flex: 1; overflow: hidden; cursor: grab; touch-action: none; }
+.viewer-stage.dragging { cursor: grabbing; }
+.viewer-stage img { position: absolute; top: 0; left: 0; max-width: none; transform-origin: 0 0;
+  user-select: none; image-rendering: auto; }
+@media (max-width: 640px) {             /* телефон: название — своей строкой, кнопки под ним */
+  .viewer-bar { flex-wrap: wrap; gap: 8px; }
+  .viewer-bar strong { flex: 1 1 100%; }
+  .viewer-status { display: none; }
+}
 
 .danger-zone { margin-top: 32px; }
