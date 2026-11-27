@@ -8,7 +8,7 @@ class GenealogyConfig(AppConfig):
     verbose_name = _("Генеалогия")
 
     def ready(self):
-        from . import signals  # noqa: F401
+        from . import login_limit, signals  # noqa: F401  (обработчики сигналов)
         import tree_engine
         from django.utils.translation import gettext
 

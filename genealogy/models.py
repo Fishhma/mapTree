@@ -416,3 +416,27 @@ class Citation(models.Model):
 
     def __str__(self):
         return f"{self.source} → {self.person}"
+
+
+class LoginAttempt(models.Model):
+    """Неудачные попытки входа по логину (genealogy/login_limit.py).
+
+    После MAX_LOGIN_FAILURES неудач подряд вход по этому логину закрыт — даже с верным паролем, —
+    пока администратор не обнулит счётчик в панели администратора. Успешный вход обнуляет его сам.
+    Счёт ведётся и для несуществующих логинов: по ответу нельзя узнать, есть ли такой пользователь.
+    """
+    username = models.CharField(_("логин"), max_length=150, unique=True)
+    failures = models.PositiveIntegerField(_("неудачных попыток подряд"), default=0)
+    last_failure = models.DateTimeField(_("последняя неудачная попытка"), null=True, blank=True)
+
+    class Meta:
+        verbose_name = _("попытки входа")
+        verbose_name_plural = _("попытки входа")
+        ordering = ["-last_failure"]
+
+    def __str__(self):
+        return self.username
+
+    @property
+    def locked(self) -> bool:
+        return self.failures >= settings.MAX_LOGIN_FAILURES

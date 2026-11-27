@@ -9,6 +9,20 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
 
+#: genealogy/admin.py:42
+msgid "Обнулено: %(n)s логин."
+msgid_plural "Обнулено: %(n)s логинов."
+msgstr[0] "Обнулено: %(n)s логин."
+msgstr[1] "Обнулено: %(n)s логина."
+msgstr[2] "Обнулено: %(n)s логинов."
+
+#: genealogy/login_limit.py:99
+msgid "Осталась %(n)s попытка."
+msgid_plural "Осталось %(n)s попыток."
+msgstr[0] "Осталась %(n)s попытка."
+msgstr[1] "Осталось %(n)s попытки."
+msgstr[2] "Осталось %(n)s попыток."
+
 #: templates/genealogy/account.html:17
 msgid "В древе %(n)s человек."
 msgid_plural "В древе %(n)s человек."

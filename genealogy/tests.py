@@ -1,4 +1,5 @@
 """Тесты Django-части.  Запуск: python manage.py test"""
+import os
 import unittest
 from pathlib import Path
 
@@ -11,7 +12,8 @@ from django.db.migrations.executor import MigrationExecutor
 from django.test import Client, TestCase, TransactionTestCase
 from django.utils import timezone
 
-from .models import Citation, Event, Family, FamilyTree, Invitation, Person, Place, Source, SourceFile
+from .models import (Citation, Event, Family, FamilyTree, Invitation, LoginAttempt, Person, Place, Source,
+                     SourceFile)
 
 GED = Path(__file__).resolve().parent.parent / "tests" / "rootsmagic_tree.ged"
 
@@ -1209,3 +1211,142 @@ msgstr ""
         r = self.client.post(f"/people/{self.marian.code}/", {"action": "delete", "confirm_code": "P9999"},
                              headers={"X-Requested-With": "fetch"})
         self.assertIn("Číslo nesouhlasí", r.json()["message"])
+
+
+class MediaAccessTest(SmallTreeMixin, TestCase):
+    """Сканы и фото отдаются только владельцу древа."""
+
+    def setUp(self):
+        import shutil
+        import tempfile
+        from django.test import override_settings
+        super().setUp()
+        self.make_tree()
+        media = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, media, ignore_errors=True)
+        override = override_settings(MEDIA_ROOT=media)
+        override.enable()
+        self.addCleanup(override.disable)
+
+    upload = MaterialsTest.upload
+
+    def test_owner_sees_own_files(self):
+        self.upload(self.marian, title="Křest")
+        sf = SourceFile.objects.get()
+        for url in (sf.file.url, sf.thumbnail.url):
+            r = self.client.get(url)
+            self.assertEqual(r.status_code, 200, url)
+            self.assertEqual(r["Cache-Control"], "private, no-cache")
+            r.close()
+
+    def test_other_user_and_guest_cannot_open_files(self):
+        self.upload(self.marian, title="Křest")
+        url = SourceFile.objects.get().file.url
+        other = User.objects.create_user("cizi", password="x")
+        FamilyTree.of(other)
+        self.client.force_login(other)
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.client.logout()
+        r = self.client.get(url)
+        self.assertEqual(r.status_code, 302)
+        self.assertIn("/login/", r["Location"])
+
+    def test_paths_outside_own_tree_folder_are_refused(self):
+        from django.core.files.base import ContentFile
+        from django.core.files.storage import default_storage
+        other = User.objects.create_user("cizi", password="x")
+        foreign = default_storage.save(f"trees/{FamilyTree.of(other).pk}/sources/cizi.jpg", ContentFile(b"x"))
+        default_storage.save("sources/2025/stary.jpg", ContentFile(b"x"))
+        own, other_id, bs = f"trees/{self.tree.pk}", foreign.split("/", 2)[1], "\\"
+        for path in (foreign, f"{own}/../{other_id}/sources/cizi.jpg",
+                     f"{own}/..{bs}{other_id}{bs}sources{bs}cizi.jpg",            # обход через «\» (Windows)
+                     "sources/2025/stary.jpg", f"{own}//sources/x.jpg", f"{own}/nic.jpg"):
+            self.assertEqual(self.client.get("/media/" + path).status_code, 404, path)
+
+
+class LoginLimitTest(TestCase):
+    """Не больше 5 неудачных попыток входа подряд; потом — только через администратора."""
+
+    def setUp(self):
+        self.user = User.objects.create_user("jana", password="Správné-heslo-1")
+        FamilyTree.of(self.user)
+
+    def login(self, password, username="jana", url="/login/"):
+        return self.client.post(url, {"username": username, "password": password})
+
+    def test_fifth_failure_blocks_even_the_right_password(self):
+        for left in (4, 3, 2, 1):
+            r = self.login("spatne")
+            self.assertContains(r, "Неверный логин или пароль.")
+            self.assertContains(r, f"{left} попыт")
+        r = self.login("spatne")
+        self.assertContains(r, "заблокирован")
+        self.assertNotContains(r, "Осталось")
+        r = self.login("Správné-heslo-1")                       # верный пароль — всё равно нельзя
+        self.assertContains(r, "заблокирован")
+        self.assertNotIn("_auth_user_id", self.client.session)
+        self.assertFalse(self.client.login(username="jana", password="Správné-heslo-1"))
+
+    def test_admin_reset_lets_the_user_try_again(self):
+        from django.contrib.admin.sites import site
+        from .admin import LoginAttemptAdmin
+        for _attempt in range(5):
+            self.login("spatne")
+        admin_user = User.objects.create_superuser("spravce", password="Admin-heslo-1")
+        self.client.force_login(admin_user)
+        row = LoginAttempt.objects.get(username="jana")
+        r = self.client.post("/admin/genealogy/loginattempt/",
+                             {"action": "reset_failures", "_selected_action": [row.pk]}, follow=True)
+        self.assertContains(r, "Обнулено: 1 логин.")
+        self.assertIsInstance(site._registry[LoginAttempt], LoginAttemptAdmin)
+        self.client.logout()
+        for _attempt in range(4):                                # снова 5 попыток
+            self.assertContains(self.login("spatne"), "Неверный логин")
+        r = self.login("Správné-heslo-1")
+        self.assertRedirects(r, "/", fetch_redirect_response=False)
+        self.assertEqual(LoginAttempt.objects.get(username="jana").failures, 0)   # успех обнуляет
+
+    def test_admin_panel_login_is_limited_too(self):
+        User.objects.create_superuser("spravce", password="Admin-heslo-1")
+        for _attempt in range(5):
+            self.login("spatne", username="spravce", url="/admin/login/")
+        r = self.login("Admin-heslo-1", username="spravce", url="/admin/login/")
+        self.assertContains(r, "заблокирован")
+        call_command("unlock_login", "spravce", stdout=open(os.devnull, "w"))
+        r = self.login("Admin-heslo-1", username="spravce", url="/admin/login/")
+        self.assertEqual(r.status_code, 302)
+
+    def test_unknown_username_is_counted_the_same_way(self):
+        for _attempt in range(5):
+            r = self.login("x", username="nikdo")
+        self.assertContains(r, "заблокирован")                   # не выдаёт, что такого логина нет
+
+    def test_message_is_translated(self):
+        self.client.cookies["django_language"] = "cs"
+        for _attempt in range(3):
+            r = self.login("spatne")
+        self.assertContains(r, "Zbývají 2 pokusy.")
+
+
+class EnvFileTest(TestCase):
+    """Секреты — в .env (не в git); если ключа нет, он создаётся сам."""
+
+    def test_missing_key_is_generated_and_kept(self):
+        import tempfile
+        from unittest import mock
+        from maptree.env import load_env
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict(os.environ, clear=False) as env:
+            env.pop("SECRET_KEY", None)
+            path = Path(folder) / ".env"
+            path.write_text("DEBUG=false\n", encoding="utf-8")
+            first = load_env(path)
+            self.assertGreaterEqual(len(first["SECRET_KEY"]), 40)
+            self.assertEqual(load_env(path)["SECRET_KEY"], first["SECRET_KEY"])     # второй раз — тот же
+            self.assertEqual(first["DEBUG"], "false")
+            env["SECRET_KEY"] = "z-okruzeni"
+            self.assertEqual(load_env(path)["SECRET_KEY"], "z-okruzeni")           # окружение важнее файла
+
+    def test_env_file_is_ignored_by_git_and_example_has_no_real_key(self):
+        root = Path(__file__).resolve().parent.parent
+        self.assertIn(".env", (root / ".gitignore").read_text(encoding="utf-8").split())
+        self.assertIn("SECRET_KEY=впишите", (root / ".env.example").read_text(encoding="utf-8"))

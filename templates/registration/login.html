@@ -6,7 +6,7 @@
 <form method="post" action="{% url 'login' %}" novalidate>
   {% csrf_token %}
   {% if form.non_field_errors %}
-    <p class="error" role="alert">{% translate "Неверный логин или пароль." %}</p>
+    <p class="error" role="alert">{% for error in form.non_field_errors %}{{ error }}{% if not forloop.last %} {% endif %}{% endfor %}</p>
   {% endif %}
   <label for="{{ form.username.id_for_label }}">{% translate "Логин" %}</label>
   {{ form.username }}

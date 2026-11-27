@@ -66,6 +66,28 @@ msgstr "Username changed. You now sign in as “%(username)s”."
 msgid "Нужно вписать «%(phrase)s»."
 msgstr "Please type “%(phrase)s”."
 
+#: genealogy/admin.py:37
+msgid "вход заблокирован"
+msgstr "login blocked"
+
+#: genealogy/admin.py:37
+msgid "можно входить"
+msgstr "can log in"
+
+#: genealogy/admin.py:35
+msgid "состояние"
+msgstr "state"
+
+#: genealogy/admin.py:39
+msgid "Обнулить попытки — снова можно входить"
+msgstr "Reset attempts — allow logging in again"
+
+#: genealogy/admin.py:42
+msgid "Обнулено: %(n)s логин."
+msgid_plural "Обнулено: %(n)s логинов."
+msgstr[0] "Reset: %(n)s username."
+msgstr[1] "Reset: %(n)s usernames."
+
 #: genealogy/apps.py:8
 msgid "Генеалогия"
 msgstr "Genealogy"
@@ -176,6 +198,21 @@ msgstr "The tree already has people in it."
 #: genealogy/importer.py:51
 msgid "Человек %(gid)s не найден в файле."
 msgstr "Person %(gid)s was not found in the file."
+
+#: genealogy/login_limit.py:76
+msgid "Слишком много неудачных попыток входа, поэтому вход по этому логину заблокирован. Попросите администратора сайта обнулить счётчик попыток в панели администратора — после этого снова можно будет войти."
+msgstr "Too many failed login attempts, so logging in with this username is blocked. Ask the site administrator to reset the attempt counter in the admin panel — after that you can log in again."
+
+#: genealogy/login_limit.py:106
+#: genealogy/login_limit.py:111
+msgid "Неверный логин или пароль."
+msgstr "Wrong username or password."
+
+#: genealogy/login_limit.py:99
+msgid "Осталась %(n)s попытка."
+msgid_plural "Осталось %(n)s попыток."
+msgstr[0] "%(n)s attempt left."
+msgstr[1] "%(n)s attempts left."
 
 #: genealogy/models.py:30
 msgid "следующий номер"
@@ -415,6 +452,23 @@ msgstr "source link"
 #: genealogy/models.py:413
 msgid "ссылки на источники"
 msgstr "source links"
+
+#: genealogy/models.py:428
+msgid "логин"
+msgstr "username"
+
+#: genealogy/models.py:429
+msgid "неудачных попыток подряд"
+msgstr "failed attempts in a row"
+
+#: genealogy/models.py:430
+msgid "последняя неудачная попытка"
+msgstr "last failed attempt"
+
+#: genealogy/models.py:433
+#: genealogy/models.py:434
+msgid "попытки входа"
+msgstr "login attempts"
 
 #: genealogy/models.py:27
 msgid "владелец"
@@ -678,44 +732,44 @@ msgstr "Birth of a son"
 msgid "Рождение дочери"
 msgstr "Birth of a daughter"
 
-#: genealogy/views.py:251
+#: genealogy/views.py:270
 msgid "Изменения сохранены."
 msgstr "Changes saved."
 
-#: genealogy/views.py:52
+#: genealogy/views.py:71
 msgid "Древо пустое"
 msgstr "The tree is empty"
 
-#: genealogy/views.py:207
+#: genealogy/views.py:226
 msgid "Такой файл уже есть: «%(title)s». Он привязан к этому человеку."
 msgstr "This file already exists: “%(title)s”. It has been linked to this person."
 
-#: genealogy/views.py:208
+#: genealogy/views.py:227
 msgid "Добавлено: «%(title)s»."
 msgstr "Added: “%(title)s”."
 
-#: genealogy/views.py:224
+#: genealogy/views.py:243
 msgid "Удалено: «%(title)s»."
 msgstr "Deleted: “%(title)s”."
 
-#: genealogy/views.py:225
+#: genealogy/views.py:244
 msgid "«%(title)s» больше не относится к этому человеку. У остальных материал остался."
 msgstr "“%(title)s” no longer belongs to this person. The others still have it."
 
-#: genealogy/views.py:245
+#: genealogy/views.py:264
 msgid "Изменений нет."
 msgstr "No changes."
 
-#: genealogy/views.py:138
-#: genealogy/views.py:136
+#: genealogy/views.py:157
+#: genealogy/views.py:155
 msgid "Неверный запрос."
 msgstr "Invalid request."
 
-#: genealogy/views.py:275
+#: genealogy/views.py:294
 msgid "%(code)s удалён(а)."
 msgstr "%(code)s deleted."
 
-#: genealogy/views.py:290
+#: genealogy/views.py:309
 msgid "Проверьте выделенные поля."
 msgstr "Check the highlighted fields."
 
@@ -1332,10 +1386,6 @@ msgstr "Go to sign-in"
 #: templates/registration/login.html:5
 msgid "Вход"
 msgstr "Sign in"
-
-#: templates/registration/login.html:9
-msgid "Неверный логин или пароль."
-msgstr "Wrong username or password."
 
 #: templates/registration/login.html:16
 msgid "Войти"

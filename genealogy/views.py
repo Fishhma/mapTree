@@ -1,9 +1,11 @@
 import json
+import posixpath
 
+from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.http import HttpResponse, JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
 from django.urls import reverse
@@ -12,6 +14,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_POST
 from django.views.i18n import JavaScriptCatalog
+from django.views.static import serve
 
 from tree_engine.layout import compute_layout
 from tree_engine.model import FuzzyDate, lifespan
@@ -23,6 +26,7 @@ from .editing import (EditError, add_material, add_relative, delete_material, de
 from .forms import DATE_HINT, person_forms
 from .models import Event, FamilyTree, Person, Place, Source
 from .onboarding import needs_start
+from .storage import tree_folder
 from .timeline import timeline
 
 # Все страницы — только после входа (LoginRequiredMiddleware в настройках) и только
@@ -37,6 +41,21 @@ def user_tree(request) -> FamilyTree:
 def tree_page(request):
     return render(request, "genealogy/tree.html",
                   {"needs_start": needs_start(user_tree(request)), "date_hint": DATE_HINT})
+
+
+def media_file(request, path):
+    """Файлы материалов — только владельцу древа: media/trees/<его древо>/….
+
+    Чужой файл, файл вне папки древа и попытки выйти из неё («..», «\\») — 404,
+    как будто файла нет. Браузер может держать файл в кэше, но каждый раз спрашивает сервер.
+    """
+    normalized = posixpath.normpath(path)
+    prefix = tree_folder(user_tree(request).pk) + "/"
+    if "\\" in path or normalized != path or not normalized.startswith(prefix):
+        raise Http404
+    response = serve(request, normalized, document_root=settings.MEDIA_ROOT)
+    response["Cache-Control"] = "private, no-cache"
+    return response
 
 
 def tree_api(request):

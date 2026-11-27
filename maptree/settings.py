@@ -1,12 +1,15 @@
 """Настройки сайта mapTree (SQLite; у каждого пользователя своё древо)."""
 from pathlib import Path
 
+from .env import flag, items, load_env
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Сайт локальный. Перед публикацией в интернете ключ нужно заменить и убрать DEBUG.
-SECRET_KEY = "local-only-change-before-publishing"
-DEBUG = True
-ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
+# Секреты — в файле .env (не в git; образец — .env.example). Ключ создаётся сам при первом запуске.
+ENV = load_env(BASE_DIR / ".env")
+SECRET_KEY = ENV["SECRET_KEY"]
+DEBUG = flag(ENV.get("DEBUG"), default=True)                 # сайт локальный; для интернета — False
+ALLOWED_HOSTS = items(ENV.get("ALLOWED_HOSTS"), default=["127.0.0.1", "localhost"])
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -82,3 +85,8 @@ STORAGES = {
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
 DATA_UPLOAD_MAX_MEMORY_SIZE = 50 * 1024 * 1024
+
+# Вход: после стольких неудачных попыток подряд логин блокируется, пока администратор
+# не обнулит счётчик («Попытки входа» в панели администратора). genealogy/login_limit.py
+MAX_LOGIN_FAILURES = 5
+AUTHENTICATION_BACKENDS = ["genealogy.login_limit.LimitedModelBackend"]

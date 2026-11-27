@@ -8,8 +8,39 @@ from django.utils.translation import get_language
 
 from tree_engine.model import to_user_date
 
-from .models import (Citation, Event, Family, FamilyTree, Invitation, Person, PersonName, Place, Source,
-                     SourceFile)
+from django.utils.translation import gettext_lazy as _
+from django.utils.translation import ngettext
+
+from .login_limit import LimitedAdminAuthenticationForm
+from .models import (Citation, Event, Family, FamilyTree, Invitation, LoginAttempt, Person, PersonName, Place,
+                     Source, SourceFile)
+
+# Вход в панель — с тем же ограничением попыток, что и на сайте.
+admin.site.login_form = LimitedAdminAuthenticationForm
+
+
+@admin.register(LoginAttempt)
+class LoginAttemptAdmin(admin.ModelAdmin):
+    """Неудачные попытки входа. Заблокированному логину — действие «Обнулить попытки»."""
+    list_display = ("username", "failures", "state", "last_failure")
+    list_filter = ("last_failure",)
+    search_fields = ("username",)
+    fields = ("username", "failures", "last_failure")
+    readonly_fields = ("username", "last_failure")
+    actions = ["reset_failures"]
+
+    def has_add_permission(self, request):
+        return False
+
+    @admin.display(description=_("состояние"), boolean=False)
+    def state(self, obj):
+        return _("вход заблокирован") if obj.locked else _("можно входить")
+
+    @admin.action(description=_("Обнулить попытки — снова можно входить"))
+    def reset_failures(self, request, queryset):
+        count = queryset.filter(failures__gt=0).update(failures=0)
+        self.message_user(request, ngettext("Обнулено: %(n)s логин.", "Обнулено: %(n)s логинов.", count)
+                          % {"n": count}, messages.SUCCESS)
 
 
 class FriendlyDateForm(forms.ModelForm):
