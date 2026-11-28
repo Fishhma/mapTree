@@ -33,7 +33,8 @@ async function send(form, body) {
     if (!response.ok || data.error) throw new Error(data.error || gettext("Не получилось."));
     return data;
   } catch (exc) {
-    setError(form, exc.message === "Failed to fetch" ? gettext("Нет связи с сервером.") : exc.message);
+    // TypeError — сеть недоступна (текст ошибки у браузеров разный: «Failed to fetch», «NetworkError…»).
+    setError(form, exc instanceof TypeError ? gettext("Нет связи с сервером.") : exc.message);
     return null;
   } finally {
     button.disabled = false;

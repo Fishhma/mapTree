@@ -1,4 +1,5 @@
 """Тесты Django-части.  Запуск: python manage.py test"""
+import json
 import os
 import unittest
 from pathlib import Path
@@ -29,7 +30,7 @@ def family(p1=None, p2=None, children=()):
 
 class SmallTreeMixin:
     """Владелец древа уже вошёл на сайт. make_tree():
-    Дед → Libor (два брака: Ondřej от первого, Marian от второго) + дядя."""
+    Дед → Radek (два брака: Vojtěch от первого, Lukáš от второго) + дядя."""
 
     def setUp(self):
         self.user = User.objects.create_user("owner", password="Древо-пароль-1")
@@ -41,15 +42,15 @@ class SmallTreeMixin:
 
     def make_tree(self):
         P = lambda name, sex="M": self.person(given_name=name, sex=sex)  # noqa: E731
-        self.ded, self.libor, self.uncle = P("Дед"), P("Libor"), P("Дядя")
-        self.wife1, self.julia = P("Жена 1", "F"), P("Юлия", "F")
-        self.ondrej, self.marian = P("Ondřej"), P("Marian")
-        family(self.ded, None, [self.libor, self.uncle])
-        family(self.libor, self.wife1, [self.ondrej])
-        family(self.libor, self.julia, [self.marian])
-        Event.objects.create(person=self.ondrej, kind="BIRT", date="1986")
-        Event.objects.create(person=self.marian, kind="BIRT", date="6.1.2007")
-        self.tree.root_person = self.marian
+        self.ded, self.radek, self.uncle = P("Дед"), P("Radek"), P("Дядя")
+        self.wife1, self.darya = P("Жена 1", "F"), P("Дарья", "F")
+        self.vojtech, self.lukas = P("Vojtěch"), P("Lukáš")
+        family(self.ded, None, [self.radek, self.uncle])
+        family(self.radek, self.wife1, [self.vojtech])
+        family(self.radek, self.darya, [self.lukas])
+        Event.objects.create(person=self.vojtech, kind="BIRT", date="1986")
+        Event.objects.create(person=self.lukas, kind="BIRT", date="6.1.2007")
+        self.tree.root_person = self.lukas
         self.tree.save()
 
 
@@ -74,8 +75,8 @@ class ModelTest(SmallTreeMixin, TestCase):
 
     def test_surname_change_does_not_break_anything(self):
         self.make_tree()
-        self.marian.birth_surname = "Seková"
-        self.marian.save()
+        self.lukas.birth_surname = "Seková"
+        self.lukas.save()
         self.assertEqual(self.client.get("/api/tree/").status_code, 200)
 
 
@@ -87,12 +88,12 @@ class DeletionTest(SmallTreeMixin, TestCase):
         self.client.force_login(self.admin)
 
     def test_blockers(self):
-        self.assertTrue(self.libor.deletion_blockers())              # есть дети
+        self.assertTrue(self.radek.deletion_blockers())              # есть дети
         self.assertEqual(self.uncle.deletion_blockers(), [])         # один из нескольких детей
-        self.assertEqual(self.ondrej.deletion_blockers(), [])
+        self.assertEqual(self.vojtech.deletion_blockers(), [])
 
     def test_admin_refuses_blocked_delete(self):
-        r = self.client.get(f"/admin/genealogy/person/{self.libor.pk}/delete/")
+        r = self.client.get(f"/admin/genealogy/person/{self.radek.pk}/delete/")
         self.assertEqual(r.status_code, 403)
 
     def test_admin_deletes_after_confirmation(self):
@@ -102,17 +103,28 @@ class DeletionTest(SmallTreeMixin, TestCase):
         self.assertFalse(Person.objects.filter(pk=self.uncle.pk).exists())
 
     def test_hollow_family_removed_after_deleting_childless_partner(self):
-        # Случай Josef Maňas: удалили бездетную жену — от брака не должен остаться отросток.
+        # Типичный случай: удалили бездетную жену — от брака не должен остаться отросток.
         lone = self.person(given_name="Бездетная")
         fam = family(self.uncle, lone)
         lone.delete()
         self.assertFalse(Family.objects.filter(pk=fam.pk).exists())
 
     def test_family_with_children_survives_partner_deletion(self):
-        ded_family = self.libor.parent_family
+        ded_family = self.radek.parent_family
         self.ded.delete()                                            # родоначальник: выше никого
         ded_family.refresh_from_db()
-        self.assertEqual(ded_family.children.count(), 2)            # Libor и дядя остались братьями
+        self.assertEqual(ded_family.children.count(), 2)            # Radek и дядя остались братьями
+
+    def test_deleting_a_person_does_not_touch_other_families_or_trees(self):
+        # Брак из GEDCOM, где супруг неизвестен, но есть дата: «пустой», но с данными.
+        lone_marriage = family(self.uncle)
+        Event.objects.create(family=lone_marriage, kind="MARR", date="1950")
+        other_user = User.objects.create_user("cizi", password="x")
+        other_tree = FamilyTree.of(other_user)
+        foreign = Family.objects.create(tree=other_tree, partner1=Person.objects.create(tree=other_tree))
+        self.vojtech.delete()
+        self.assertTrue(Family.objects.filter(pk=lone_marriage.pk).exists())
+        self.assertTrue(Family.objects.filter(pk=foreign.pk).exists())
 
     def test_migration_cleanup_function_removes_only_hollow_families(self):
         from .signals import drop_hollow_families
@@ -123,8 +135,8 @@ class DeletionTest(SmallTreeMixin, TestCase):
         self.assertTrue(Family.objects.filter(pk=kept.pk).exists())
 
     def test_admin_pages_open(self):
-        for url in ["/admin/", "/admin/genealogy/person/", f"/admin/genealogy/person/{self.libor.pk}/change/",
-                    "/admin/genealogy/family/", f"/admin/genealogy/family/{self.libor.families.first().pk}/change/",
+        for url in ["/admin/", "/admin/genealogy/person/", f"/admin/genealogy/person/{self.radek.pk}/change/",
+                    "/admin/genealogy/family/", f"/admin/genealogy/family/{self.radek.families.first().pk}/change/",
                     "/admin/genealogy/source/add/", "/admin/genealogy/place/", "/admin/genealogy/familytree/",
                     "/admin/genealogy/invitation/", "/admin/genealogy/invitation/add/"]:
             self.assertEqual(self.client.get(url).status_code, 200, url)
@@ -140,18 +152,18 @@ class ApiTest(SmallTreeMixin, TestCase):
         data = self.client.get("/api/tree/").json()
         self.assertEqual(len(data["boxes"]), 7)
         gen = {b["id"]: b["gen"] for b in data["boxes"]}
-        self.assertEqual(gen[str(self.ondrej.pk)], gen[str(self.marian.pk)])   # одно поколение
-        self.assertEqual(gen[str(self.marian.pk)], 1)
-        self.assertEqual(data["root"], str(self.marian.pk))
+        self.assertEqual(gen[str(self.vojtech.pk)], gen[str(self.lukas.pk)])   # одно поколение
+        self.assertEqual(gen[str(self.lukas.pk)], 1)
+        self.assertEqual(data["root"], str(self.lukas.pk))
 
     def test_person_card(self):
         self.make_tree()
-        p = self.client.get(f"/api/people/{self.libor.pk}/").json()
+        p = self.client.get(f"/api/people/{self.radek.pk}/").json()
         self.assertEqual(len(p["families"]), 2)
         self.assertEqual(p["parents"][0]["name"], "Дед")
         self.assertEqual(p["siblings"][0]["name"], "Дядя")
-        self.assertEqual(p["details_url"], f"/people/{self.libor.code}/")
-        m = self.client.get(f"/api/people/{self.marian.pk}/").json()
+        self.assertEqual(p["details_url"], f"/people/{self.radek.code}/")
+        m = self.client.get(f"/api/people/{self.lukas.pk}/").json()
         self.assertEqual(m["key"][0]["date"], "6 января 2007")
 
     def test_print_svg(self):
@@ -180,8 +192,8 @@ class AddRelativeTest(SmallTreeMixin, TestCase):
         return Person.objects.get(pk=response.json()["id"])
 
     def test_child_into_chosen_marriage(self):
-        second = Family.objects.get(partner1=self.libor, partner2=self.julia)
-        kid = self.new_person(self.add(self.libor, "child", family=second.pk, given_name="Сводная",
+        second = Family.objects.get(partner1=self.radek, partner2=self.darya)
+        kid = self.new_person(self.add(self.radek, "child", family=second.pk, given_name="Сводная",
                                        sex="F", birth_date="01.02.2010", birth_place="Brno"))
         self.assertEqual(kid.parent_family, second)
         self.assertRegex(kid.code, r"^P\d{4}$")
@@ -191,34 +203,34 @@ class AddRelativeTest(SmallTreeMixin, TestCase):
         self.assertEqual(Place.objects.count(), 1)                 # место не задвоилось
 
     def test_child_without_family_gets_union_with_unknown_partner(self):
-        kid = self.new_person(self.add(self.marian, "child", is_living="on"))
+        kid = self.new_person(self.add(self.lukas, "child", is_living="on"))
         self.assertTrue(kid.is_living)
         fam = kid.parent_family
-        self.assertEqual((fam.partner1, fam.partner2), (self.marian, None))
+        self.assertEqual((fam.partner1, fam.partner2), (self.lukas, None))
 
     def test_child_of_foreign_family_is_refused(self):
         foreign = Family.objects.get(partner1=self.ded)
         count = Person.objects.count()
-        r = self.add(self.marian, "child", family=foreign.pk)
+        r = self.add(self.lukas, "child", family=foreign.pk)
         self.assertEqual(r.status_code, 400)
         self.assertEqual(Person.objects.count(), count)            # ничего не создано
 
     def test_spouse_is_a_new_family(self):
-        wife = self.new_person(self.add(self.libor, "spouse", given_name="Третья", sex="F"))
-        self.assertEqual(self.libor.families.count(), 3)
-        self.assertTrue(wife.families.filter(partner1=self.libor).exists())
+        wife = self.new_person(self.add(self.radek, "spouse", given_name="Третья", sex="F"))
+        self.assertEqual(self.radek.families.count(), 3)
+        self.assertTrue(wife.families.filter(partner1=self.radek).exists())
 
     def test_spouse_becomes_other_parent_of_children(self):
-        # Случай Maňas: у Josef дочь, мать неизвестна; добавляем жену как её мать.
-        josef, renata = self.person(given_name="Josef"), self.person(given_name="Renata")
-        fam = family(josef, None, [renata])
-        tatana = self.new_person(self.add(josef, "spouse", family=fam.pk, given_name="Taťána", sex="F"))
+        # Типичный случай: у Viktor дочь, мать неизвестна; добавляем жену как её мать.
+        viktor, libuse = self.person(given_name="Viktor"), self.person(given_name="Libuše")
+        fam = family(viktor, None, [libuse])
+        hedvika = self.new_person(self.add(viktor, "spouse", family=fam.pk, given_name="Hedvika", sex="F"))
         fam.refresh_from_db()
-        self.assertEqual((fam.partner1, fam.partner2), (josef, tatana))
-        self.assertEqual(josef.families.count(), 1)                # новой семьи не появилось
+        self.assertEqual((fam.partner1, fam.partner2), (viktor, hedvika))
+        self.assertEqual(viktor.families.count(), 1)                # новой семьи не появилось
         tree = self.client.get("/api/tree/").json()
-        self.assertEqual(sorted(tree["families"][str(fam.pk)]["partners"]), sorted([str(josef.pk), str(tatana.pk)]))
-        self.assertEqual(tree["families"][str(fam.pk)]["children"], [str(renata.pk)])
+        self.assertEqual(sorted(tree["families"][str(fam.pk)]["partners"]), sorted([str(viktor.pk), str(hedvika.pk)]))
+        self.assertEqual(tree["families"][str(fam.pk)]["children"], [str(libuse.pk)])
 
     def test_spouse_fills_first_slot_if_person_is_second(self):
         mother, kid = self.person(given_name="Мать"), self.person(given_name="Ребёнок")
@@ -228,50 +240,50 @@ class AddRelativeTest(SmallTreeMixin, TestCase):
         self.assertEqual((fam.partner1, fam.partner2), (father, mother))
 
     def test_spouse_as_new_marriage_when_family_not_chosen(self):
-        josef, renata = self.person(given_name="Josef"), self.person(given_name="Renata")
-        fam = family(josef, None, [renata])
-        self.new_person(self.add(josef, "spouse", family=""))
-        self.assertEqual(josef.families.count(), 2)
+        viktor, libuse = self.person(given_name="Viktor"), self.person(given_name="Libuše")
+        fam = family(viktor, None, [libuse])
+        self.new_person(self.add(viktor, "spouse", family=""))
+        self.assertEqual(viktor.families.count(), 2)
         fam.refresh_from_db()
         self.assertIsNone(fam.partner2)                            # у дочери мать по-прежнему неизвестна
 
     def test_spouse_into_full_or_foreign_family_is_refused(self):
         count = Person.objects.count()
-        full = Family.objects.get(partner1=self.libor, partner2=self.julia)
-        self.assertEqual(self.add(self.libor, "spouse", family=full.pk).status_code, 400)
+        full = Family.objects.get(partner1=self.radek, partner2=self.darya)
+        self.assertEqual(self.add(self.radek, "spouse", family=full.pk).status_code, 400)
         foreign = Family.objects.get(partner1=self.ded)
-        self.assertEqual(self.add(self.libor, "spouse", family=foreign.pk).status_code, 400)
+        self.assertEqual(self.add(self.radek, "spouse", family=foreign.pk).status_code, 400)
         self.assertEqual(Person.objects.count(), count)            # ничего не создано
 
     def test_parent_fills_free_slot_then_refuses(self):
-        babka = self.new_person(self.add(self.libor, "parent", given_name="Бабка", sex="F"))
-        fam = Person.objects.get(pk=self.libor.pk).parent_family
+        babka = self.new_person(self.add(self.radek, "parent", given_name="Бабка", sex="F"))
+        fam = Person.objects.get(pk=self.radek.pk).parent_family
         self.assertEqual({fam.partner1, fam.partner2}, {self.ded, babka})
         self.assertEqual(self.uncle.parent_family_id, fam.pk)      # общая мать у братьев
-        self.assertEqual(self.add(self.libor, "parent").status_code, 400)
+        self.assertEqual(self.add(self.radek, "parent").status_code, 400)
 
     def test_parent_of_person_without_parents(self):
         father = self.new_person(self.add(self.ded, "parent", sex="M"))
         self.assertEqual(Person.objects.get(pk=self.ded.pk).parent_family.partner1, father)
 
     def test_sibling(self):
-        sister = self.new_person(self.add(self.marian, "sibling", sex="F"))
-        self.assertEqual(sister.parent_family_id, self.marian.parent_family_id)
+        sister = self.new_person(self.add(self.lukas, "sibling", sex="F"))
+        self.assertEqual(sister.parent_family_id, self.lukas.parent_family_id)
         lone = self.new_person(self.add(self.ded, "sibling"))      # родители деда неизвестны
         fam = Person.objects.get(pk=self.ded.pk).parent_family
         self.assertEqual((fam.partners, lone.parent_family), ([], fam))
         self.assertEqual(len(self.client.get("/api/tree/").json()["boxes"]), 9)
 
     def test_bad_requests(self):
-        self.assertEqual(self.add(self.marian, "cousin").status_code, 400)
-        self.assertEqual(self.client.get(f"/api/people/{self.marian.pk}/add/").status_code, 405)
-        r = self.client.post(f"/api/people/{self.marian.pk}/add/", "не json", content_type="application/json")
+        self.assertEqual(self.add(self.lukas, "cousin").status_code, 400)
+        self.assertEqual(self.client.get(f"/api/people/{self.lukas.pk}/add/").status_code, 405)
+        r = self.client.post(f"/api/people/{self.lukas.pk}/add/", "не json", content_type="application/json")
         self.assertEqual(r.status_code, 400)
 
     def test_csrf_is_required(self):
         client = Client(enforce_csrf_checks=True)
         client.force_login(self.user)
-        r = client.post(f"/api/people/{self.marian.pk}/add/", {"relation": "child"},
+        r = client.post(f"/api/people/{self.lukas.pk}/add/", {"relation": "child"},
                                                  content_type="application/json")
         self.assertEqual(r.status_code, 403)
 
@@ -310,21 +322,21 @@ class PersonPageTest(SmallTreeMixin, TestCase):
                                 headers=headers)
 
     def test_page_shows_person_and_family(self):
-        r = self.client.get(self.url(self.libor))
-        self.assertContains(r, "Libor")
-        self.assertContains(r, self.url(self.marian))              # ссылка на ребёнка
-        self.assertContains(r, "Удалить нельзя")                    # у Libor есть и отец, и дети
+        r = self.client.get(self.url(self.radek))
+        self.assertContains(r, "Radek")
+        self.assertContains(r, self.url(self.lukas))              # ссылка на ребёнка
+        self.assertContains(r, "Удалить нельзя")                    # у Radek есть и отец, и дети
         for tab in ("О человеке", 'Источники (<span data-count="sources">0</span>)',
                     'Воспоминания (<span data-count="memories">0</span>)'):
             self.assertContains(r, tab)
         self.assertEqual(self.client.get("/people/P9999/").status_code, 404)
 
-    def test_marian_birth_date_shown_in_user_format(self):
-        self.assertContains(self.client.get(self.url(self.marian)), 'value="06.01.2007"')
+    def test_birth_date_shown_in_user_format(self):
+        self.assertContains(self.client.get(self.url(self.lukas)), 'value="06.01.2007"')
 
     def test_timeline_has_own_events_marriages_and_children(self):
-        Event.objects.create(family=self.libor.families.get(partner2=self.julia), kind="MARR", date="2005")
-        titles = [t["title"] for t in self.client.get(self.url(self.libor)).context["timeline"]]
+        Event.objects.create(family=self.radek.families.get(partner2=self.darya), kind="MARR", date="2005")
+        titles = [t["title"] for t in self.client.get(self.url(self.radek)).context["timeline"]]
         self.assertEqual(titles, ["Рождение сына", "Брак", "Рождение сына", "Брак"])   # 1986, 2005, 2007, без даты
 
     def test_save_fields_and_key_events(self):
@@ -339,63 +351,63 @@ class PersonPageTest(SmallTreeMixin, TestCase):
         self.assertEqual(uncle.events.get(kind="DEAT").date, "2 MAR 2020")
 
     def test_clearing_key_event_removes_it(self):
-        self.save(self.ondrej, BIRT_date=None)                     # дату рождения стёрли
-        self.assertFalse(self.ondrej.events.filter(kind="BIRT").exists())
+        self.save(self.vojtech, BIRT_date=None)                     # дату рождения стёрли
+        self.assertFalse(self.vojtech.events.filter(kind="BIRT").exists())
 
     def test_cleared_event_with_description_is_kept(self):
-        Event.objects.filter(person=self.ondrej, kind="BIRT").update(description="в роддоме")
-        self.save(self.ondrej, BIRT_date=None)
-        self.assertEqual(self.ondrej.events.get(kind="BIRT").date, "")
+        Event.objects.filter(person=self.vojtech, kind="BIRT").update(description="в роддоме")
+        self.save(self.vojtech, BIRT_date=None)
+        self.assertEqual(self.vojtech.events.get(kind="BIRT").date, "")
 
     def test_save_without_changes_says_so(self):
-        self.assertContains(self.save(self.marian, follow=True), "Изменений нет")
-        self.assertContains(self.save(self.marian, given_name="Мариан", follow=True), "Изменения сохранены")
+        self.assertContains(self.save(self.lukas, follow=True), "Изменений нет")
+        self.assertContains(self.save(self.lukas, given_name="Мариан", follow=True), "Изменения сохранены")
 
     def test_fetch_save_returns_fragments_without_redirect(self):
-        r = self.save(self.marian, fetch=True, given_name="Мариан")
+        r = self.save(self.lukas, fetch=True, given_name="Мариан")
         self.assertEqual(r.status_code, 200)
         data = r.json()
         self.assertEqual(data["status"], "success")
         self.assertIn("Изменения сохранены", data["about"])
         self.assertIn("Мариан", data["header"])
-        r = self.save(self.marian, fetch=True)
+        r = self.save(self.lukas, fetch=True)
         self.assertIn("Изменений нет", r.json()["about"])
 
     def test_other_events_and_names(self):
-        r = self.save(self.marian, **{
+        r = self.save(self.lukas, **{
             "events-TOTAL_FORMS": "1", "events-0-kind": "RESI", "events-0-date": "2010-2015",
             "events-0-place_name": "Praha", "events-0-description": "с мамой",
             "names-TOTAL_FORMS": "1", "names-0-kind": "translit", "names-0-given_name": "Мариан"})
-        self.assertRedirects(r, self.url(self.marian))
-        resi = self.marian.events.get(kind="RESI")
+        self.assertRedirects(r, self.url(self.lukas))
+        resi = self.lukas.events.get(kind="RESI")
         self.assertEqual((resi.date, resi.place.name, resi.description), ("BET 2010 AND 2015", "Praha", "с мамой"))
-        self.assertEqual(self.marian.names.get().given_name, "Мариан")
-        page = self.client.get(self.url(self.marian))
+        self.assertEqual(self.lukas.names.get().given_name, "Мариан")
+        page = self.client.get(self.url(self.lukas))
         self.assertContains(page, 'value="между 2010 и 2015"')
         self.assertContains(page, "Место жительства")             # и в хронологии
-        self.save(self.marian, **{"events-0-DELETE": "on", "names-0-DELETE": "on"})
-        self.assertFalse(self.marian.events.filter(kind="RESI").exists())
-        self.assertFalse(self.marian.names.exists())
+        self.save(self.lukas, **{"events-0-DELETE": "on", "names-0-DELETE": "on"})
+        self.assertFalse(self.lukas.events.filter(kind="RESI").exists())
+        self.assertFalse(self.lukas.names.exists())
 
     def test_invalid_row_is_reported(self):
-        r = self.save(self.marian, fetch=True, **{"events-TOTAL_FORMS": "1", "events-0-date": "1990"})
+        r = self.save(self.lukas, fetch=True, **{"events-TOTAL_FORMS": "1", "events-0-date": "1990"})
         self.assertEqual(r.status_code, 400)
         self.assertIn("Проверьте выделенные поля", r.json()["about"])
-        self.assertFalse(self.marian.events.exclude(kind="BIRT").exists())
+        self.assertFalse(self.lukas.events.exclude(kind="BIRT").exists())
 
     def test_living_flag_changes_years(self):
-        self.save(self.ondrej, is_living="on")
-        self.assertEqual(self.client.get(f"/api/people/{self.ondrej.pk}/").json()["years"], "1986–")
-        self.save(self.ondrej, is_living=None)
-        self.assertEqual(self.client.get(f"/api/people/{self.ondrej.pk}/").json()["years"], "1986–?")
+        self.save(self.vojtech, is_living="on")
+        self.assertEqual(self.client.get(f"/api/people/{self.vojtech.pk}/").json()["years"], "1986–")
+        self.save(self.vojtech, is_living=None)
+        self.assertEqual(self.client.get(f"/api/people/{self.vojtech.pk}/").json()["years"], "1986–?")
 
     def test_top_ancestor_can_be_deleted(self):
         r = self.client.get(self.url(self.ded))
         self.assertNotContains(r, "Удалить нельзя")
         self.client.post(self.url(self.ded), {"action": "delete", "confirm_code": self.ded.code})
         self.assertFalse(Person.objects.filter(pk=self.ded.pk).exists())
-        libor = Person.objects.get(pk=self.libor.pk)
-        self.assertEqual(libor.parent_family_id, self.uncle.parent_family_id)   # братья остались братьями
+        radek = Person.objects.get(pk=self.radek.pk)
+        self.assertEqual(radek.parent_family_id, self.uncle.parent_family_id)   # братья остались братьями
 
     def test_delete_needs_exact_code(self):
         r = self.client.post(self.url(self.uncle), {"action": "delete", "confirm_code": "P0000"})
@@ -414,9 +426,9 @@ class PersonPageTest(SmallTreeMixin, TestCase):
         self.assertEqual(r.json(), {"status": "deleted", "redirect": "/"})
 
     def test_blocked_person_cannot_be_deleted(self):
-        r = self.client.post(self.url(self.libor), {"action": "delete", "confirm_code": self.libor.code})
+        r = self.client.post(self.url(self.radek), {"action": "delete", "confirm_code": self.radek.code})
         self.assertContains(r, "Удалить нельзя")
-        self.assertTrue(Person.objects.filter(pk=self.libor.pk).exists())
+        self.assertTrue(Person.objects.filter(pk=self.radek.pk).exists())
 
     def test_tree_page_has_no_admin_button(self):
         self.assertNotContains(self.client.get("/"), "/admin/")
@@ -453,7 +465,7 @@ class MaterialsTest(SmallTreeMixin, TestCase):
         return self.client.post(f"/people/{person.code}/materials/", data, headers={"X-Requested-With": "fetch"})
 
     def test_add_memory_with_title_and_date(self):
-        r = self.upload(self.marian, title="Свадьба Игнаца", date="12.05.1890")
+        r = self.upload(self.lukas, title="Свадьба Игнаца", date="12.05.1890")
         self.assertEqual(r.status_code, 200, r.content)
         data = r.json()
         self.assertEqual((data["tab"], data["count"]), ("memories", 1))
@@ -462,29 +474,29 @@ class MaterialsTest(SmallTreeMixin, TestCase):
         source = Source.objects.get()
         self.assertEqual((source.category, source.date, source.kind), ("memory", "12 MAY 1890", "photo"))
         self.assertTrue(source.files.get().sha256)
-        page = self.client.get(f"/people/{self.marian.code}/")
+        page = self.client.get(f"/people/{self.lukas.code}/")
         self.assertEqual(len(page.context["memories"]), 1)
         self.assertEqual(len(page.context["sources"]), 0)
 
     def test_title_defaults_to_file_name(self):
-        self.upload(self.marian, category="source", name="Narozeni Anna 1890.png", content=image_bytes("PNG"))
-        self.assertEqual(Source.objects.get().title, "Narozeni Anna 1890")
+        self.upload(self.lukas, category="source", name="Narozeni Kamil 1890.png", content=image_bytes("PNG"))
+        self.assertEqual(Source.objects.get().title, "Narozeni Kamil 1890")
 
     def test_same_file_is_stored_once_and_shared(self):
-        self.upload(self.marian, title="Семейное фото")
-        r = self.upload(self.ondrej, name="kopie.jpg")                    # тот же файл, другое имя
+        self.upload(self.lukas, title="Семейное фото")
+        r = self.upload(self.vojtech, name="kopie.jpg")                    # тот же файл, другое имя
         self.assertIn("уже есть", r.json()["html"])
         self.assertEqual(Source.objects.count(), 1)
         self.assertEqual(SourceFile.objects.count(), 1)
         self.assertEqual(Source.objects.get().citations.count(), 2)
-        page = self.client.get(f"/people/{self.ondrej.code}/")
+        page = self.client.get(f"/people/{self.vojtech.code}/")
         self.assertContains(page, "Также у:")
-        self.assertContains(page, self.marian.full_name)
+        self.assertContains(page, self.lukas.full_name)
 
     def test_only_images_are_accepted(self):
-        r = self.upload(self.marian, name="dopis.pdf")
+        r = self.upload(self.lukas, name="dopis.pdf")
         self.assertEqual((r.status_code, r.json()["status"]), (400, "error"))
-        r = self.client.post(f"/people/{self.marian.code}/materials/", {"category": "memory"},
+        r = self.client.post(f"/people/{self.lukas.code}/materials/", {"category": "memory"},
                              headers={"X-Requested-With": "fetch"})
         self.assertEqual(r.status_code, 400)
         self.assertFalse(Source.objects.exists())
@@ -498,23 +510,23 @@ class MaterialsTest(SmallTreeMixin, TestCase):
 
     def test_card_shows_small_sharp_preview_and_viewer_gets_original(self):
         from PIL import Image
-        self.upload(self.marian, category="source", name="matrika.jpg", content=image_bytes(size=(3000, 2000)))
+        self.upload(self.lukas, category="source", name="matrika.jpg", content=image_bytes(size=(3000, 2000)))
         sf = SourceFile.objects.get()
         with Image.open(sf.thumbnail.path) as thumb:
             self.assertEqual((thumb.format, thumb.size), ("JPEG", (800, 533)))
         self.assertFalse(sf.view_copy)                                    # JPEG браузер покажет сам
-        html = self.client.get(f"/people/{self.marian.code}/").content.decode()
+        html = self.client.get(f"/people/{self.lukas.code}/").content.decode()
         self.assertIn(f'src="{sf.thumbnail.url}"', html)
         self.assertIn(f'data-view="{sf.file.url}"', html)
 
     def test_tiff_gets_jpeg_preview_and_viewing_copy(self):
         from PIL import Image
-        self.upload(self.marian, category="source", name="sken.tif",
+        self.upload(self.lukas, category="source", name="sken.tif",
                     content=image_bytes("TIFF", size=(4000, 3000), mode="I;16", color=40000))
         sf = SourceFile.objects.get()
         with Image.open(sf.view_copy.path) as view:
             self.assertEqual((view.format, view.size), ("JPEG", (3000, 2250)))
-        html = self.client.get(f"/people/{self.marian.code}/").content.decode()
+        html = self.client.get(f"/people/{self.lukas.code}/").content.decode()
         self.assertIn(f'src="{sf.thumbnail.url}"', html)
         self.assertIn(f'data-view="{sf.view_copy.url}"', html)
 
@@ -527,7 +539,7 @@ class MaterialsTest(SmallTreeMixin, TestCase):
                 self.assertEqual((im.mode, im.size), ("RGB", (50, 40)), mode)
 
     def test_broken_image_is_rejected(self):
-        r = self.upload(self.marian, name="svadba.jpg", content=b"not really a jpeg")
+        r = self.upload(self.lukas, name="svadba.jpg", content=b"not really a jpeg")
         self.assertEqual(r.status_code, 400)
         self.assertIn("не читается", r.json()["message"])
         self.assertFalse(SourceFile.objects.exists())
@@ -535,16 +547,16 @@ class MaterialsTest(SmallTreeMixin, TestCase):
     def test_old_files_get_preview_on_first_show(self):
         from django.core.files.uploadedfile import SimpleUploadedFile
         source = Source.objects.create(tree=self.tree, category="memory", title="Старое фото")
-        Citation.objects.create(source=source, person=self.marian)
+        Citation.objects.create(source=source, person=self.lukas)
         sf = SourceFile.objects.create(source=source, file=SimpleUploadedFile("stare.png", image_bytes("PNG")))
         self.assertFalse(sf.thumbnail)
-        self.client.get(f"/people/{self.marian.code}/")
+        self.client.get(f"/people/{self.lukas.code}/")
         sf.refresh_from_db()
         self.assertTrue(sf.thumbnail)
 
     def test_copies_are_deleted_from_disk_with_the_file(self):
         import os
-        self.upload(self.marian, name="sken.tiff", content=image_bytes("TIFF"))
+        self.upload(self.lukas, name="sken.tiff", content=image_bytes("TIFF"))
         sf = SourceFile.objects.get()
         paths = [sf.file.path, sf.thumbnail.path, sf.view_copy.path]
         self.assertTrue(all(os.path.exists(p) for p in paths))
@@ -560,11 +572,11 @@ class MaterialsTest(SmallTreeMixin, TestCase):
 
     def test_material_of_one_person_is_deleted_with_files(self):
         import os
-        self.upload(self.marian, name="sken.tif", content=image_bytes("TIFF"), title="Křest")
+        self.upload(self.lukas, name="sken.tif", content=image_bytes("TIFF"), title="Křest")
         sf = SourceFile.objects.get()
         paths = [sf.file.path, sf.thumbnail.path, sf.view_copy.path]
         with self.captureOnCommitCallbacks(execute=True):
-            r = self.delete(self.marian, sf.source, scope="person")          # единственный — удаляется совсем
+            r = self.delete(self.lukas, sf.source, scope="person")          # единственный — удаляется совсем
         data = r.json()
         self.assertEqual((r.status_code, data["tab"], data["count"]), (200, "memories", 0))
         self.assertIn("Удалено", data["html"])
@@ -572,60 +584,60 @@ class MaterialsTest(SmallTreeMixin, TestCase):
         self.assertFalse(any(os.path.exists(p) for p in paths))
 
     def test_shared_material_can_be_removed_from_one_person_only(self):
-        self.upload(self.marian, title="Семейное фото")
-        self.upload(self.ondrej)                                               # тот же файл — общий материал
+        self.upload(self.lukas, title="Семейное фото")
+        self.upload(self.vojtech)                                               # тот же файл — общий материал
         source = Source.objects.get()
-        html = self.client.get(f"/people/{self.marian.code}/").content.decode()
-        self.assertIn(f'data-others="{self.ondrej.full_name}"', html)        # окно предложит выбор
-        r = self.delete(self.marian, source, scope="person")
+        html = self.client.get(f"/people/{self.lukas.code}/").content.decode()
+        self.assertIn(f'data-others="{self.vojtech.full_name}"', html)        # окно предложит выбор
+        r = self.delete(self.lukas, source, scope="person")
         self.assertIn("У остальных материал остался", r.json()["html"])
-        self.assertEqual(list(source.citations.values_list("person", flat=True)), [self.ondrej.pk])
+        self.assertEqual(list(source.citations.values_list("person", flat=True)), [self.vojtech.pk])
         self.assertTrue(SourceFile.objects.exists())
-        r = self.delete(self.marian, source)                                   # у Мариана его уже нет
+        r = self.delete(self.lukas, source)                                   # у Мариана его уже нет
         self.assertEqual(r.status_code, 400)
 
     def test_shared_material_can_be_deleted_for_everyone(self):
-        self.upload(self.marian)
-        self.upload(self.ondrej)
-        self.delete(self.ondrej, Source.objects.get(), scope="all")
+        self.upload(self.lukas)
+        self.upload(self.vojtech)
+        self.delete(self.vojtech, Source.objects.get(), scope="all")
         self.assertFalse(Source.objects.exists())
         self.assertEqual(Citation.objects.count(), 0)
 
     def test_material_of_other_tree_cannot_be_deleted(self):
-        self.upload(self.marian)
+        self.upload(self.lukas)
         source = Source.objects.get()
         other = User.objects.create_user("cizi", password="x")
-        Person.objects.create(tree=FamilyTree.of(other), code=self.marian.code)
+        Person.objects.create(tree=FamilyTree.of(other), code=self.lukas.code)
         self.client.force_login(other)
-        r = self.delete(self.marian, source)
+        r = self.delete(self.lukas, source)
         self.assertEqual(r.status_code, 400)
         self.assertTrue(Source.objects.exists())
 
     # ---------- имена и папки файлов (genealogy/storage.py) ----------
 
     def test_file_is_named_by_person_code_and_title(self):
-        self.upload(self.marian, title='Свадьба: «Игнац»?', name="IMG_0042.JPG")
+        self.upload(self.lukas, title='Свадьба: «Игнац»?', name="IMG_0042.JPG")
         sf = SourceFile.objects.get()
         base = f"trees/{self.tree.pk}"
-        name = f"{self.marian.code} Свадьба «Игнац»"
+        name = f"{self.lukas.code} Свадьба «Игнац»"
         self.assertEqual(sf.file.name, f"{base}/memories/{name}.jpg")
         self.assertEqual(sf.thumbnail.name, f"{base}/thumbs/{name}.jpg")
         self.assertIn("%20", sf.file.url)                                   # пробелы в адресе — как положено
 
     def test_same_name_gets_a_number_and_sources_have_own_folder(self):
         for color in ((10, 20, 30), (40, 50, 60)):
-            self.upload(self.marian, category="source", title="Matrika", name="a.png",
+            self.upload(self.lukas, category="source", title="Matrika", name="a.png",
                         content=image_bytes("PNG", color=color))
         names = sorted(SourceFile.objects.values_list("file", flat=True))
-        folder = f"trees/{self.tree.pk}/sources/{self.marian.code} Matrika"
+        folder = f"trees/{self.tree.pk}/sources/{self.lukas.code} Matrika"
         self.assertEqual(names, [f"{folder} (2).png", f"{folder}.png"])
 
     def test_long_title_is_shortened_in_file_name_only(self):
         title = "Очень длинное название " * 10
-        self.upload(self.marian, category="source", title=title, name="SKEN.TIF", content=image_bytes("TIFF"))
+        self.upload(self.lukas, category="source", title=title, name="SKEN.TIF", content=image_bytes("TIFF"))
         sf = SourceFile.objects.get()
         stem = sf.file.name.rsplit("/", 1)[1].removesuffix(".tif")
-        self.assertLessEqual(len(stem), len(self.marian.code) + 1 + 80)     # название — не длиннее 80 знаков
+        self.assertLessEqual(len(stem), len(self.lukas.code) + 1 + 80)     # название — не длиннее 80 знаков
         self.assertFalse(stem.endswith(" "))
         self.assertEqual(Source.objects.get().title, " ".join(title.split()))  # название на сайте — полностью
 
@@ -646,13 +658,13 @@ class MaterialsTest(SmallTreeMixin, TestCase):
         import os
         from django.core.files.storage import default_storage
         from .storage import relocate_files
-        sf = self.make_old_file(people=(self.ondrej, self.marian))          # первым добавлен Ondřej
+        sf = self.make_old_file(people=(self.vojtech, self.lukas))          # первым добавлен Vojtěch
         old_paths = (sf.file.path, sf.thumbnail.path)
         self.assertEqual(relocate_files(SourceFile, Citation), 1)
         sf.refresh_from_db()
         base = f"trees/{self.tree.pk}"
-        self.assertEqual(sf.file.name, f"{base}/sources/{self.ondrej.code} Старый скан.jpg")
-        self.assertEqual(sf.thumbnail.name, f"{base}/thumbs/{self.ondrej.code} Старый скан.jpg")
+        self.assertEqual(sf.file.name, f"{base}/sources/{self.vojtech.code} Старый скан.jpg")
+        self.assertEqual(sf.thumbnail.name, f"{base}/thumbs/{self.vojtech.code} Старый скан.jpg")
         self.assertEqual(sf.view_copy.name, "")                             # пропавшая копия забыта
         self.assertTrue(os.path.exists(sf.file.path) and os.path.exists(sf.thumbnail.path))
         self.assertFalse(any(os.path.exists(p) for p in old_paths))
@@ -663,7 +675,7 @@ class MaterialsTest(SmallTreeMixin, TestCase):
         import os
         from unittest import mock
         from .storage import relocate_files
-        sf = self.make_old_file(people=(self.marian,))
+        sf = self.make_old_file(people=(self.lukas,))
         old_paths = (sf.file.path, sf.thumbnail.path)
         with mock.patch.object(SourceFile, "save", side_effect=RuntimeError("сбой")):
             with self.assertRaises(RuntimeError):
@@ -681,7 +693,8 @@ class ImportTest(SmallTreeMixin, TestCase):
         self.assertEqual(Family.objects.filter(tree=self.tree).count(), 47)
         self.tree.refresh_from_db()
         root = self.tree.root_person
-        self.assertEqual((root.given_name, root.birth_surname, root.code), ("Marian", "Hanus", "P0001"))
+        self.assertEqual(root.code, "P0001")                          # имён из настоящего файла не проверяем
+        self.assertTrue(root.given_name)
         data = self.client.get("/api/tree/").json()
         self.assertEqual(len(data["boxes"]), 108)
         self.assertEqual(len(data["rows"]), 9)
@@ -699,26 +712,33 @@ class SeparateTreesTest(SmallTreeMixin, TestCase):
 
     def test_login_required_everywhere(self):
         anon = Client()
-        for url in ["/", "/api/tree/", f"/api/people/{self.libor.pk}/", f"/people/{self.libor.code}/",
-                    "/tree.svg"]:
+        for url in ["/", f"/people/{self.radek.code}/", "/tree.svg"]:
             r = anon.get(url)
             self.assertEqual(r.status_code, 302, url)
             self.assertTrue(r["Location"].startswith("/login/"), url)
+        # Запросы из JavaScript — понятная ошибка JSON, а не страница входа.
+        for url in ["/api/tree/", f"/api/people/{self.radek.pk}/"]:
+            r = anon.get(url)
+            self.assertEqual(r.status_code, 401, url)
+            self.assertTrue(r.json()["login"], url)
+            self.assertIn("войдите снова", r.json()["error"])
+        r = anon.post(f"/people/{self.radek.code}/materials/", headers={"X-Requested-With": "fetch"})
+        self.assertEqual((r.status_code, r.json()["status"]), (401, "error"))
         self.assertContains(anon.get("/login/"), "Вход")
 
     def test_numbering_is_per_tree_and_not_reused(self):
-        self.assertEqual(self.libor.code[:1], "P")
+        self.assertEqual(self.radek.code[:1], "P")
         self.assertEqual(self.stranger.code, "P0001")                 # своя нумерация у второго древа
         codes = sorted(Person.objects.filter(tree=self.tree).values_list("code", flat=True))
         self.assertEqual(codes, [f"P{i:04d}" for i in range(1, 8)])
-        self.ondrej.delete()                                          # P0006
+        self.vojtech.delete()                                          # P0006
         self.assertEqual(self.person().code, "P0008")                 # номер удалённого не занимается
 
     def test_other_users_people_are_invisible(self):
         self.client.force_login(self.other)
-        self.assertEqual(self.client.get(f"/people/{self.libor.code}/").status_code, 404)
-        self.assertEqual(self.client.get(f"/api/people/{self.libor.pk}/").status_code, 404)
-        r = self.client.post(f"/api/people/{self.libor.pk}/add/", {"relation": "child"},
+        self.assertEqual(self.client.get(f"/people/{self.radek.code}/").status_code, 404)
+        self.assertEqual(self.client.get(f"/api/people/{self.radek.pk}/").status_code, 404)
+        r = self.client.post(f"/api/people/{self.radek.pk}/add/", {"relation": "child"},
                              content_type="application/json")
         self.assertEqual(r.status_code, 404)
         data = self.client.get("/api/tree/").json()
@@ -799,17 +819,17 @@ class MigrationTest(TransactionTestCase):
         old = executor.loader.project_state(self.before).apps
         admin = User.objects.create(username="admin", is_superuser=True)
         Person = old.get_model("genealogy", "Person")
-        marian = Person.objects.create(code="P0001", given_name="Marian")
+        lukas = Person.objects.create(code="P0001", given_name="Lukáš")
         Person.objects.create(code="P0007")
         old.get_model("genealogy", "Place").objects.create(name="Brno")
-        old.get_model("genealogy", "TreeSettings").objects.create(pk=1, root_person=marian)
+        old.get_model("genealogy", "TreeSettings").objects.create(pk=1, root_person=lukas)
 
         executor = MigrationExecutor(connection)
         executor.loader.build_graph()
         executor.migrate(self.after)
         new = executor.loader.project_state(self.after).apps
         tree = new.get_model("genealogy", "FamilyTree").objects.get()
-        self.assertEqual((tree.owner_id, tree.root_person_id, tree.next_number), (admin.pk, marian.pk, 8))
+        self.assertEqual((tree.owner_id, tree.root_person_id, tree.next_number), (admin.pk, lukas.pk, 8))
         self.assertEqual(new.get_model("genealogy", "Person").objects.filter(tree=tree).count(), 2)
         self.assertEqual(new.get_model("genealogy", "Place").objects.get().tree_id, tree.pk)
         executor = MigrationExecutor(connection)                     # вернуть схему для других тестов
@@ -820,13 +840,13 @@ class MigrationTest(TransactionTestCase):
 SMALL_GED = """0 HEAD
 1 CHAR UTF-8
 0 @I1@ INDI
-1 NAME Josef /Novák/
+1 NAME Viktor /Novák/
 1 SEX M
 1 BIRT
 2 DATE 1900
 2 PLAC Brno
 0 @I2@ INDI
-1 NAME Marie /Nováková/
+1 NAME Hedvika /Nováková/
 1 SEX F
 0 @I3@ INDI
 1 NAME Jan /Novák/
@@ -853,12 +873,12 @@ class StartTest(SmallTreeMixin, TestCase):
         self.assertNotContains(self.client.get("/"), 'id="start"')
 
     def test_start_with_own_card(self):
-        r = self.client.post("/start/self/", {"given_name": "Marian", "birth_surname": "Hanus", "sex": "M",
+        r = self.client.post("/start/self/", {"given_name": "Lukáš", "birth_surname": "Kovář", "sex": "M",
                                               "birth_date": "6.1.2007", "birth_place": "Praha"})
         self.assertEqual(r.json(), {"redirect": "/#P0001"})
         self.tree.refresh_from_db()
         me = self.tree.root_person
-        self.assertEqual((me.code, me.given_name, me.is_living), ("P0001", "Marian", True))
+        self.assertEqual((me.code, me.given_name, me.is_living), ("P0001", "Lukáš", True))
         self.assertEqual(me.events.get(kind="BIRT").date, "6 JAN 2007")
         self.assertEqual(self.client.post("/start/self/", {}).status_code, 409)     # второй раз — нельзя
 
@@ -879,7 +899,7 @@ class StartTest(SmallTreeMixin, TestCase):
         r = self.client.post("/start/gedcom/", {"action": "preview", "file": self.ged()})
         data = r.json()
         self.assertEqual([p["gid"] for p in data["people"]], ["@I1@", "@I2@", "@I3@"])
-        self.assertEqual(data["people"][1]["name"], "Marie Nováková")
+        self.assertEqual(data["people"][1]["name"], "Hedvika Nováková")
         self.assertEqual(data["families"], 1)
         self.assertFalse(self.tree.people.exists())
 
@@ -890,7 +910,7 @@ class StartTest(SmallTreeMixin, TestCase):
         me = self.tree.root_person
         self.assertEqual((me.code, me.given_name), ("P0001", "Jan"))
         self.assertEqual(self.tree.people.count(), 3)
-        self.assertEqual({p.given_name for p in me.parent_family.partners}, {"Josef", "Marie"})
+        self.assertEqual({p.given_name for p in me.parent_family.partners}, {"Viktor", "Hedvika"})
         self.assertEqual(self.client.get("/api/tree/").json()["root"], str(me.pk))
         r = self.client.post("/start/gedcom/", {"action": "import", "file": self.ged()})
         self.assertEqual(r.status_code, 409)                                        # уже не пустое
@@ -947,7 +967,7 @@ class AccountTest(SmallTreeMixin, TestCase):
         self.assertContains(r, "Вы вошли как <strong>owner</strong>")
         self.assertContains(r, "В древе 7 человек.")
         self.assertContains(r, 'action="/logout/"')
-        for page in ("/", f"/people/{self.marian.code}/"):
+        for page in ("/", f"/people/{self.lukas.code}/"):
             html = self.client.get(page)
             self.assertContains(html, 'class="avatar" href="/account/"')            # значок профиля
             self.assertNotContains(html, 'action="/logout/"')                      # «Выйти» — только в аккаунте
@@ -1188,7 +1208,7 @@ msgstr ""
         self.assertIn("Sourozenci", catalog)                               # «Братья и сёстры» из tree.js
         self.assertIn("generac", catalog)                                  # мн. число
         self.assertIn("no-cache", self.client.get("/jsi18n/")["Cache-Control"])
-        panel = self.client.get(f"/api/people/{self.marian.pk}/").json()
+        panel = self.client.get(f"/api/people/{self.lukas.pk}/").json()
         self.assertEqual(panel["sex_label"], "Muž")
         self.assertEqual(panel["key"][0]["label"], "Narození")
         self.assertEqual(panel["key"][0]["date"], "6. ledna 2007")                # месяц словом — по-чешски
@@ -1200,7 +1220,7 @@ msgstr ""
         self.make_tree()
         from .models import UserProfile
         UserProfile.objects.update_or_create(user=self.user, defaults={"language": "cs"})
-        page = self.client.get(f"/people/{self.libor.code}/")
+        page = self.client.get(f"/people/{self.radek.code}/")
         self.assertContains(page, '<html lang="cs">')
         self.assertContains(page, "O osobě")                                   # вкладка «О человеке»
         self.assertContains(page, "Rodné příjmení")                            # подпись поля из модели
@@ -1208,7 +1228,7 @@ msgstr ""
         self.assertContains(page, "6. ledna 2007")                             # дата рождения сына
         # сообщение ядра (почему нельзя удалить) — тоже по-чешски
         self.assertContains(page, "osoba má rodiče i děti")
-        r = self.client.post(f"/people/{self.marian.code}/", {"action": "delete", "confirm_code": "P9999"},
+        r = self.client.post(f"/people/{self.lukas.code}/", {"action": "delete", "confirm_code": "P9999"},
                              headers={"X-Requested-With": "fetch"})
         self.assertIn("Číslo nesouhlasí", r.json()["message"])
 
@@ -1231,7 +1251,7 @@ class MediaAccessTest(SmallTreeMixin, TestCase):
     upload = MaterialsTest.upload
 
     def test_owner_sees_own_files(self):
-        self.upload(self.marian, title="Křest")
+        self.upload(self.lukas, title="Křest")
         sf = SourceFile.objects.get()
         for url in (sf.file.url, sf.thumbnail.url):
             r = self.client.get(url)
@@ -1240,7 +1260,7 @@ class MediaAccessTest(SmallTreeMixin, TestCase):
             r.close()
 
     def test_other_user_and_guest_cannot_open_files(self):
-        self.upload(self.marian, title="Křest")
+        self.upload(self.lukas, title="Křest")
         url = SourceFile.objects.get().file.url
         other = User.objects.create_user("cizi", password="x")
         FamilyTree.of(other)
@@ -1350,3 +1370,134 @@ class EnvFileTest(TestCase):
         root = Path(__file__).resolve().parent.parent
         self.assertIn(".env", (root / ".gitignore").read_text(encoding="utf-8").split())
         self.assertIn("SECRET_KEY=впишите", (root / ".env.example").read_text(encoding="utf-8"))
+
+
+class ErrorFixesTest(SmallTreeMixin, TestCase):
+    """Исправления по итогам проверки сайта (2026-11-28)."""
+
+    def setUp(self):
+        import shutil
+        import tempfile
+        from django.test import override_settings
+        super().setUp()
+        media = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, media, ignore_errors=True)
+        override = override_settings(MEDIA_ROOT=media)
+        override.enable()
+        self.addCleanup(override.disable)
+
+    def ged(self, text, encoding="utf-8"):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        return SimpleUploadedFile("drevo.ged", text.encode(encoding))
+
+    def test_cycle_in_database_does_not_break_the_tree(self):
+        self.make_tree()
+        own = family(self.lukas)                                    # Lukáš — «родитель» своего деда
+        self.ded.parent_family = own
+        self.ded.save()
+        data = self.client.get("/api/tree/").json()
+        self.assertEqual(len(data["boxes"]), Person.objects.filter(tree=self.tree).count())
+        self.assertEqual(len(data["problems"]), 1)
+        self.assertIn("Цикл в предках", data["problems"][0])
+        self.assertEqual(self.client.get("/tree.svg").status_code, 200)
+
+    def test_gedcom_with_cycle_is_refused(self):
+        cyclic = SMALL_GED.replace("0 @I1@ INDI\n", "0 @I1@ INDI\n1 FAMC @F1@\n")   # отец — сын себя самого
+        r = self.client.post("/start/gedcom/", {"action": "import", "file": self.ged(cyclic), "root": "@I3@"})
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("цикл в предках", r.json()["error"])
+        self.assertFalse(Person.objects.filter(tree=self.tree).exists())
+
+    def test_utf16_gedcom_is_read(self):
+        data = self.client.post("/start/gedcom/", {"action": "preview",
+                                                   "file": self.ged(SMALL_GED, "utf-16")}).json()
+        self.assertEqual(len(data["people"]), 3)
+        self.assertIn("UTF-16", data["notes"][0])
+
+    def test_panel_links_material_to_person_page_and_uses_preview(self):
+        self.make_tree()
+        self.client.post(f"/people/{self.lukas.code}/materials/",
+                         {"category": "source", "file": self._image(), "title": "Křest", "date": "около 1850"},
+                         headers={"X-Requested-With": "fetch"})
+        PersonName = self.lukas.names.model
+        PersonName.objects.create(person=self.lukas, kind="married", surname="Nová", date="10.08.1962")
+        data = self.client.get(f"/api/people/{self.lukas.pk}/").json()
+        source = data["sources"][0]
+        self.assertEqual(source["url"], f"/people/{self.lukas.code}/#sources")
+        self.assertNotIn("admin", json.dumps(data))
+        self.assertIn("/thumbs/", source["files"][0]["thumb"])
+        self.assertEqual(source["date"], "около 1850")
+        self.assertEqual(data["names"][0]["date"], "10 августа 1962")
+
+    def _image(self):
+        from io import BytesIO
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from PIL import Image
+        out = BytesIO()
+        Image.new("RGB", (900, 600), (100, 90, 80)).save(out, "JPEG")
+        return SimpleUploadedFile("sken.jpg", out.getvalue())
+
+    def test_bad_family_id_is_a_clear_error(self):
+        self.make_tree()
+        for family_id in ("abc", [1], {"x": 1}):
+            r = self.client.post(f"/api/people/{self.radek.pk}/add/",
+                                 json.dumps({"relation": "child", "family": family_id}),
+                                 content_type="application/json")
+            self.assertEqual(r.status_code, 400, family_id)
+
+    def test_places_match_regardless_of_case_in_any_alphabet(self):
+        from .editing import find_or_create_place
+        a = find_or_create_place(self.tree, "Брно")
+        self.assertEqual(find_or_create_place(self.tree, "брно"), a)
+        self.assertEqual(find_or_create_place(self.tree, "  БРНО "), a)
+        b = find_or_create_place(self.tree, "Čechy")
+        self.assertEqual(find_or_create_place(self.tree, "čECHY"), b)
+
+    def test_header_keeps_saved_name_when_form_has_errors(self):
+        self.make_tree()
+        r = self.client.post(f"/people/{self.lukas.code}/",
+                             {"given_name": "Novejméno", "sex": "Z"}, headers={"X-Requested-With": "fetch"})
+        self.assertEqual(r.status_code, 400)
+        self.assertNotIn("Novejméno", r.json()["header"])
+        self.assertIn("Lukáš", r.json()["header"])
+
+    def test_admin_cannot_link_people_of_different_trees(self):
+        from django.core.exceptions import ValidationError
+        self.make_tree()
+        other = FamilyTree.of(User.objects.create_user("cizi", password="x"))
+        stranger = Person.objects.create(tree=other, given_name="Cizí")
+        with self.assertRaises(ValidationError):
+            Family(tree=self.tree, partner1=self.lukas, partner2=stranger).full_clean()
+        stranger.parent_family = self.radek.parent_family
+        with self.assertRaises(ValidationError):
+            stranger.full_clean()
+        # Если чужая связь уже есть в базе — древо всё равно строится.
+        Family.objects.create(tree=self.tree, partner1=self.lukas, partner2=stranger)
+        self.assertEqual(self.client.get("/api/tree/").status_code, 200)
+
+    def test_citation_without_event_is_unique(self):
+        from django.db import IntegrityError, transaction
+        self.make_tree()
+        source = Source.objects.create(tree=self.tree, title="Matrika")
+        Citation.objects.create(source=source, person=self.lukas)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Citation.objects.create(source=source, person=self.lukas)
+
+    def test_failed_upload_leaves_no_files_on_disk(self):
+        import os
+        from unittest import mock
+        from django.conf import settings
+        self.make_tree()
+        with mock.patch("genealogy.editing.Citation.objects.get_or_create", side_effect=RuntimeError("сбой")):
+            with self.assertRaises(RuntimeError):
+                self.client.post(f"/people/{self.lukas.code}/materials/",
+                                 {"category": "source", "file": self._image(), "title": "Křest"},
+                                 headers={"X-Requested-With": "fetch"})
+        files = [f for _root, _dirs, names in os.walk(settings.MEDIA_ROOT) for f in names]
+        self.assertEqual(files, [])
+        self.assertFalse(SourceFile.objects.exists())
+
+    def test_start_twice_creates_one_card(self):
+        for _attempt in range(2):
+            self.client.post("/start/self/", {"given_name": "Já"})
+        self.assertEqual(Person.objects.filter(tree=self.tree).count(), 1)

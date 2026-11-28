@@ -9,6 +9,7 @@ from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
 from django.urls import reverse
+from django.utils.translation import get_language
 from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import ensure_csrf_cookie
@@ -119,15 +120,22 @@ def person_api(request, pk):
         parents = [_brief(p) for p in (pf.partner1, pf.partner2) if p]
         siblings = [_brief(c) for c in pf.children.exclude(pk=person.pk)]
     sources = []
+    details_url = reverse("person-page", args=[person.code])
     for c in person.citations.all():
         s = c.source
+        files = list(s.files.all())
+        for f in files:
+            f.ensure_copies()                  # в панели — лёгкое превью, а не многомегабайтный скан
         sources.append({
-            "id": s.pk, "title": s.title, "kind": s.get_kind_display(), "date": s.date,
+            "id": s.pk, "title": s.title, "kind": s.get_kind_display(), "date": s.date_display,
             "repository": s.repository, "reference": s.reference, "detail": c.detail,
             "event": c.event.label if c.event else "",
-            "files": [{"url": f.file.url, "caption": f.caption or f.file.name.rsplit("/", 1)[-1],
-                       "is_image": f.is_image} for f in s.files.all()],
-            "admin_url": reverse("admin:genealogy_source_change", args=[s.pk]),
+            "files": [{"url": f.view_url, "thumb": f.preview_url,
+                       "caption": f.caption or f.file.name.rsplit("/", 1)[-1],
+                       "is_image": f.is_image} for f in files],
+            # Материал открывается на странице человека (вкладка), а не в админке:
+            # приглашённые пользователи — не администраторы.
+            "url": details_url + ("#memories" if s.category == Source.Category.MEMORY else "#sources"),
         })
     data = _brief(person)
     data.update({
@@ -137,10 +145,11 @@ def person_api(request, pk):
         "key": key,
         "events": [_event(e) for e in own if e.kind not in Event.KEY_KINDS | Event.FACT_KINDS],
         "facts": [_event(e) for e in own if e.kind in Event.FACT_KINDS],
-        "names": [{"kind": n.get_kind_display(), "name": str(n), "date": n.date, "note": n.note}
+        "names": [{"kind": n.get_kind_display(), "name": str(n), "note": n.note,
+                   "date": FuzzyDate(n.date).display(get_language()) if n.date else ""}
                   for n in person.names.all()],
         "parents": parents, "siblings": siblings, "families": families, "sources": sources,
-        "details_url": reverse("person-page", args=[person.code]),
+        "details_url": details_url,
     })
     return JsonResponse(data)
 
@@ -307,6 +316,7 @@ def person_page(request, code):
             forms_ = person_forms(person)
         else:
             forms_, notice, notice_kind = bound, _("Проверьте выделенные поля."), "error"
+            person.refresh_from_db()     # формы уже поменяли объект в памяти, но в базе — прежнее
 
     context = _person_context(person, forms_, notice, notice_kind, delete_error)
     if is_fetch:

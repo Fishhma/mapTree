@@ -1,9 +1,9 @@
 """Где и под какими именами лежат файлы материалов.
 
-    media/trees/<номер древа>/sources/P0022 Narození Ignác 1904.jpg     источники (оригиналы)
+    media/trees/<номер древа>/sources/P0042 Narození Petr 1904.jpg     источники (оригиналы)
     media/trees/<номер древа>/memories/P0007 Svatba.jpg                 воспоминания (оригиналы)
-    media/trees/<номер древа>/thumbs/P0022 Narození Ignác 1904.jpg      превью для карточек
-    media/trees/<номер древа>/views/P0022 Sken.jpg                      копии TIFF для просмотра
+    media/trees/<номер древа>/thumbs/P0042 Narození Petr 1904.jpg      превью для карточек
+    media/trees/<номер древа>/views/P0042 Sken.jpg                      копии TIFF для просмотра
 
 Имя — номер человека, к которому файл загрузили, и название материала с сайта. Номера P0001…
 считаются внутри древа, поэтому у каждого древа своя папка. Один материал может относиться
@@ -31,7 +31,7 @@ def safe_title(text: str, limit: int = TITLE_LIMIT) -> str:
 
 
 def material_filename(code: str, title: str, extension: str) -> str:
-    """«P0022» + «Narození Ignác 1904» + «.JPG» → «P0022 Narození Ignác 1904.jpg»."""
+    """«P0042» + «Narození Petr 1904» + «.JPG» → «P0042 Narození Petr 1904.jpg»."""
     name = " ".join(part for part in (code, safe_title(title)) if part) or "file"
     return name + extension.lower()
 

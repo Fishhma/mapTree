@@ -176,7 +176,7 @@ function upload(form, onProgress) {
     xhr.responseType = "json";
     xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
     xhr.onload = () => resolve(xhr.response ||
-      { status: "error", message: gettext("Сервер не отвечает. Материал не добавлен.") });
+      { status: "error", message: gettext("Сервер ответил ошибкой. Материал не добавлен.") });
     xhr.onerror = () => resolve({ status: "error", message: gettext("Сервер не отвечает. Материал не добавлен.") });
     xhr.send(new FormData(form));
   });

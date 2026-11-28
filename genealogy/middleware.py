@@ -7,7 +7,10 @@
 cookie, чтобы и после выхода страница входа была на привычном языке.
 """
 from django.conf import settings
+from django.contrib.auth.middleware import LoginRequiredMiddleware as BaseLoginRequiredMiddleware
+from django.http import JsonResponse
 from django.utils import translation
+from django.utils.translation import gettext
 from django.utils.translation.trans_real import get_supported_language_variant, parse_accept_lang_header
 
 from .models import UserProfile
@@ -47,3 +50,18 @@ class UserLanguageMiddleware:
                 response.set_cookie(settings.LANGUAGE_COOKIE_NAME, language,
                                     max_age=settings.LANGUAGE_COOKIE_AGE, samesite="Lax")
         return response
+
+
+class LoginRequiredMiddleware(BaseLoginRequiredMiddleware):
+    """Всё — только после входа. Запросы из JavaScript (API, fetch) получают не страницу входа,
+    а понятную ошибку в JSON: иначе браузер пытался бы разобрать HTML как JSON
+    и показывал бы непонятное «Unexpected token '<'»."""
+
+    def handle_no_permission(self, request, view_func):
+        wants_json = (request.path.startswith("/api/")
+                      or request.headers.get("X-Requested-With") == "fetch"
+                      or "X-CSRFToken" in request.headers)
+        if not wants_json:
+            return super().handle_no_permission(request, view_func)
+        message = gettext("Вы вышли из аккаунта (например, истёк срок входа). Обновите страницу и войдите снова.")
+        return JsonResponse({"status": "error", "error": message, "message": message, "login": True}, status=401)

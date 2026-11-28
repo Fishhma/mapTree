@@ -92,59 +92,60 @@ msgstr[1] "Reset: %(n)s usernames."
 msgid "Генеалогия"
 msgstr "Genealogy"
 
-#: genealogy/editing.py:65
+#: genealogy/editing.py:73
 msgid "Неизвестный вид родства."
 msgstr "Unknown kind of relationship."
 
-#: genealogy/editing.py:68
+#: genealogy/editing.py:76
 msgid "У человека уже указаны оба родителя."
 msgstr "Both parents of this person are already set."
 
-#: genealogy/editing.py:138
+#: genealogy/editing.py:150
 msgid "События и факты: %(n)s"
 msgstr "Events and facts: %(n)s"
 
-#: genealogy/editing.py:139
+#: genealogy/editing.py:151
 msgid "Варианты имени: %(n)s"
 msgstr "Name variants: %(n)s"
 
-#: genealogy/editing.py:140
+#: genealogy/editing.py:152
 msgid "Ссылки на источники: %(n)s (сами источники останутся)"
 msgstr "Source links: %(n)s (the sources themselves stay)"
 
-#: genealogy/editing.py:176
+#: genealogy/editing.py:188
 msgid "Неизвестный раздел."
 msgstr "Unknown section."
 
-#: genealogy/editing.py:178
+#: genealogy/editing.py:190
 msgid "Выберите изображение."
 msgstr "Choose an image."
 
-#: genealogy/editing.py:180
+#: genealogy/editing.py:192
 msgid "Можно загрузить только изображение: JPG, PNG, GIF, WEBP, TIFF или BMP."
 msgstr "Only images can be uploaded: JPG, PNG, GIF, WEBP, TIFF or BMP."
 
-#: genealogy/editing.py:213
+#: genealogy/editing.py:237
 msgid "Такого материала у этого человека нет. Возможно, его уже удалили."
 msgstr "This person has no such material. It may have been deleted already."
 
-#: genealogy/editing.py:73
+#: genealogy/editing.py:85
+#: genealogy/editing.py:82
 msgid "Этот союз не относится к выбранному человеку."
 msgstr "This union does not belong to the selected person."
 
-#: genealogy/editing.py:75
+#: genealogy/editing.py:87
 msgid "У этой семьи уже указаны оба родителя."
 msgstr "This family already has both parents."
 
-#: genealogy/editing.py:151
+#: genealogy/editing.py:163
 msgid "Удалить нельзя: %(reasons)s."
 msgstr "Cannot delete: %(reasons)s."
 
-#: genealogy/editing.py:153
+#: genealogy/editing.py:165
 msgid "Номер не совпадает. Чтобы удалить, введите %(code)s."
 msgstr "The number does not match. To delete, type %(code)s."
 
-#: genealogy/editing.py:184
+#: genealogy/editing.py:196
 msgid "Файл не читается как изображение. Возможно, он повреждён."
 msgstr "The file cannot be read as an image. It may be damaged."
 
@@ -154,24 +155,24 @@ msgstr "10.08.1962 · about 1850 · before 1790 · after 1900 · 1850-52 · 1850
 
 #: genealogy/forms.py:59
 #: genealogy/forms.py:43
-#: genealogy/models.py:200
-#: genealogy/models.py:241
+#: genealogy/models.py:216
+#: genealogy/models.py:257
 msgid "место"
 msgstr "place"
 
 #: genealogy/forms.py:65
-#: genealogy/models.py:193
-#: genealogy/models.py:325
+#: genealogy/models.py:209
+#: genealogy/models.py:346
 msgid "название"
 msgstr "title"
 
 #: genealogy/forms.py:65
-#: genealogy/models.py:242
+#: genealogy/models.py:258
 msgid "значение"
 msgstr "value"
 
 #: genealogy/forms.py:39
-#: genealogy/models.py:237
+#: genealogy/models.py:253
 msgid "дата"
 msgstr "date"
 
@@ -191,11 +192,15 @@ msgstr "Immigration"
 msgid "Помолвка"
 msgstr "Engagement"
 
-#: genealogy/importer.py:48
+#: genealogy/importer.py:49
+msgid "В файле ошибка: «%(child)s» и «%(parent)s» записаны предками друг друга (цикл в предках). Исправьте их родителей в своей программе и выгрузите GEDCOM заново."
+msgstr "Error in the file: “%(child)s” and “%(parent)s” are recorded as each other's ancestors (a loop in ancestry). Fix their parents in your program and export the GEDCOM again."
+
+#: genealogy/importer.py:54
 msgid "В древе уже есть люди."
 msgstr "The tree already has people in it."
 
-#: genealogy/importer.py:51
+#: genealogy/importer.py:57
 msgid "Человек %(gid)s не найден в файле."
 msgstr "Person %(gid)s was not found in the file."
 
@@ -214,511 +219,523 @@ msgid_plural "Осталось %(n)s попыток."
 msgstr[0] "%(n)s attempt left."
 msgstr[1] "%(n)s attempts left."
 
-#: genealogy/models.py:30
+#: genealogy/middleware.py:66
+msgid "Вы вышли из аккаунта (например, истёк срок входа). Обновите страницу и войдите снова."
+msgstr "You are logged out (for example, the session expired). Reload the page and log in again."
+
+#: genealogy/models.py:42
 msgid "следующий номер"
 msgstr "next number"
 
-#: genealogy/models.py:32
-#: genealogy/models.py:87
+#: genealogy/models.py:44
+#: genealogy/models.py:99
 msgid "создано"
 msgstr "created"
 
-#: genealogy/models.py:35
-#: genealogy/models.py:113
-#: genealogy/models.py:166
-#: genealogy/models.py:192
-#: genealogy/models.py:322
+#: genealogy/models.py:47
+#: genealogy/models.py:125
+#: genealogy/models.py:181
+#: genealogy/models.py:208
+#: genealogy/models.py:343
 msgid "древо"
 msgstr "tree"
 
-#: genealogy/models.py:36
+#: genealogy/models.py:48
 msgid "древа"
 msgstr "trees"
 
-#: genealogy/models.py:59
+#: genealogy/models.py:71
 msgid "язык"
 msgstr "language"
 
-#: genealogy/models.py:62
+#: genealogy/models.py:74
 msgid "настройки пользователя"
 msgstr "user settings"
 
-#: genealogy/models.py:63
+#: genealogy/models.py:75
 msgid "настройки пользователей"
 msgstr "user settings"
 
-#: genealogy/models.py:84
+#: genealogy/models.py:96
 msgid "код"
 msgstr "code"
 
-#: genealogy/models.py:85
+#: genealogy/models.py:97
 msgid "для кого"
 msgstr "for whom"
 
-#: genealogy/models.py:88
+#: genealogy/models.py:100
 msgid "действует до"
 msgstr "valid until"
 
-#: genealogy/models.py:91
+#: genealogy/models.py:103
 msgid "когда использовано"
 msgstr "used at"
 
-#: genealogy/models.py:94
+#: genealogy/models.py:106
 msgid "приглашение"
 msgstr "invitation"
 
-#: genealogy/models.py:95
+#: genealogy/models.py:107
 msgid "приглашения"
 msgstr "invitations"
 
-#: genealogy/models.py:114
+#: genealogy/models.py:126
 msgid "номер"
 msgstr "number"
 
-#: genealogy/models.py:115
-#: genealogy/models.py:283
+#: genealogy/models.py:127
+#: genealogy/models.py:304
 msgid "имя"
 msgstr "given name"
 
-#: genealogy/models.py:116
-#: genealogy/models.py:284
+#: genealogy/models.py:128
+#: genealogy/models.py:305
 msgid "отчество"
 msgstr "patronymic"
 
-#: genealogy/models.py:118
+#: genealogy/models.py:130
 msgid "фамилия при рождении"
 msgstr "surname at birth"
 
-#: genealogy/models.py:120
+#: genealogy/models.py:132
 msgid "пол"
 msgstr "sex"
 
-#: genealogy/models.py:122
+#: genealogy/models.py:134
 msgid "жив(а)"
 msgstr "living"
 
-#: genealogy/models.py:128
+#: genealogy/models.py:140
 msgid "порядок среди детей"
 msgstr "order among children"
 
-#: genealogy/models.py:130
+#: genealogy/models.py:142
 msgid "краткое жизнеописание"
 msgstr "short biography"
 
-#: genealogy/models.py:135
-#: genealogy/models.py:231
-#: genealogy/models.py:405
+#: genealogy/models.py:147
+#: genealogy/models.py:247
+#: genealogy/models.py:434
 msgid "человек"
 msgstr "person"
 
-#: genealogy/models.py:136
+#: genealogy/models.py:148
 msgid "люди"
 msgstr "people"
 
-#: genealogy/models.py:171
-#: genealogy/models.py:197
+#: genealogy/models.py:186
+#: genealogy/models.py:213
 msgid "заметки"
 msgstr "notes"
 
-#: genealogy/models.py:174
-#: genealogy/models.py:233
+#: genealogy/models.py:189
+#: genealogy/models.py:249
 msgid "семья"
 msgstr "family"
 
-#: genealogy/models.py:175
+#: genealogy/models.py:190
 msgid "семьи"
 msgstr "families"
 
-#: genealogy/models.py:195
+#: genealogy/models.py:211
 msgid "широта"
 msgstr "latitude"
 
-#: genealogy/models.py:196
+#: genealogy/models.py:212
 msgid "долгота"
 msgstr "longitude"
 
-#: genealogy/models.py:201
+#: genealogy/models.py:217
 msgid "места"
 msgstr "places"
 
-#: genealogy/models.py:234
-#: genealogy/models.py:282
-#: genealogy/models.py:326
+#: genealogy/models.py:250
+#: genealogy/models.py:303
+#: genealogy/models.py:347
 msgid "тип"
 msgstr "type"
 
-#: genealogy/models.py:235
+#: genealogy/models.py:251
 msgid "название (для «Другое»)"
 msgstr "title (for “Other”)"
 
-#: genealogy/models.py:244
+#: genealogy/models.py:260
 msgid "описание"
 msgstr "description"
 
-#: genealogy/models.py:247
+#: genealogy/models.py:263
 msgid "событие / факт"
 msgstr "event / fact"
 
-#: genealogy/models.py:248
+#: genealogy/models.py:264
 msgid "события и факты"
 msgstr "events and facts"
 
-#: genealogy/models.py:285
+#: genealogy/models.py:306
 msgid "фамилия"
 msgstr "surname"
 
-#: genealogy/models.py:286
+#: genealogy/models.py:307
 msgid "с какого времени"
 msgstr "since"
 
-#: genealogy/models.py:287
+#: genealogy/models.py:308
 msgid "примечание"
 msgstr "note"
 
-#: genealogy/models.py:290
+#: genealogy/models.py:311
 msgid "вариант имени"
 msgstr "name variant"
 
-#: genealogy/models.py:291
+#: genealogy/models.py:312
 msgid "варианты имени"
 msgstr "name variants"
 
-#: genealogy/models.py:323
+#: genealogy/models.py:344
 msgid "раздел"
 msgstr "section"
 
-#: genealogy/models.py:327
+#: genealogy/models.py:348
 msgid "дата события"
 msgstr "event date"
 
-#: genealogy/models.py:328
+#: genealogy/models.py:349
 msgid "добавлен"
 msgstr "added"
 
-#: genealogy/models.py:329
+#: genealogy/models.py:350
 msgid "где хранится"
 msgstr "where it is kept"
 
-#: genealogy/models.py:331
+#: genealogy/models.py:352
 msgid "шифр / ссылка"
 msgstr "reference / link"
 
-#: genealogy/models.py:332
+#: genealogy/models.py:353
 msgid "заметки / расшифровка"
 msgstr "notes / transcription"
 
-#: genealogy/models.py:335
-#: genealogy/models.py:403
+#: genealogy/models.py:356
+#: genealogy/models.py:432
 msgid "источник"
 msgstr "source"
 
-#: genealogy/models.py:336
+#: genealogy/models.py:357
 msgid "источники"
 msgstr "sources"
 
-#: genealogy/models.py:358
-#: genealogy/models.py:369
+#: genealogy/models.py:382
+#: genealogy/models.py:393
 msgid "файл"
 msgstr "file"
 
-#: genealogy/models.py:359
+#: genealogy/models.py:383
 msgid "подпись"
 msgstr "caption"
 
-#: genealogy/models.py:360
+#: genealogy/models.py:384
 msgid "отпечаток файла"
 msgstr "file fingerprint"
 
-#: genealogy/models.py:363
+#: genealogy/models.py:387
 msgid "превью"
 msgstr "preview"
 
-#: genealogy/models.py:365
+#: genealogy/models.py:389
 msgid "копия для просмотра"
 msgstr "viewing copy"
 
-#: genealogy/models.py:370
+#: genealogy/models.py:394
 msgid "файлы (сканы, фото)"
 msgstr "files (scans, photos)"
 
-#: genealogy/models.py:408
+#: genealogy/models.py:437
 msgid "где именно"
 msgstr "where exactly"
 
-#: genealogy/models.py:412
+#: genealogy/models.py:441
 msgid "ссылка на источник"
 msgstr "source link"
 
-#: genealogy/models.py:413
+#: genealogy/models.py:442
 msgid "ссылки на источники"
 msgstr "source links"
 
-#: genealogy/models.py:428
+#: genealogy/models.py:467
 msgid "логин"
 msgstr "username"
 
-#: genealogy/models.py:429
+#: genealogy/models.py:468
 msgid "неудачных попыток подряд"
 msgstr "failed attempts in a row"
 
-#: genealogy/models.py:430
+#: genealogy/models.py:469
 msgid "последняя неудачная попытка"
 msgstr "last failed attempt"
 
-#: genealogy/models.py:433
-#: genealogy/models.py:434
+#: genealogy/models.py:472
+#: genealogy/models.py:473
 msgid "попытки входа"
 msgstr "login attempts"
 
-#: genealogy/models.py:27
+#: genealogy/models.py:30
+msgid "Это из другого древа. Связывать можно только людей, семьи, места и материалы одного древа."
+msgstr "This belongs to another tree. Only people, families, places and materials of one tree can be linked."
+
+#: genealogy/models.py:39
 msgid "владелец"
 msgstr "owner"
 
-#: genealogy/models.py:29
+#: genealogy/models.py:41
 msgid "опорный человек (поколение 1)"
 msgstr "home person (generation 1)"
 
-#: genealogy/models.py:31
+#: genealogy/models.py:43
 msgid "Номер, который получит следующий новый человек."
 msgstr "The number the next new person will get."
 
-#: genealogy/models.py:58
+#: genealogy/models.py:70
 msgid "пользователь"
 msgstr "user"
 
-#: genealogy/models.py:86
+#: genealogy/models.py:98
 msgid "Только для вас: кому отправили ссылку."
 msgstr "Only for you: who the link was sent to."
 
-#: genealogy/models.py:90
+#: genealogy/models.py:102
 msgid "кто зарегистрировался"
 msgstr "registered user"
 
-#: genealogy/models.py:108
+#: genealogy/models.py:120
 #: templates/genealogy/_start.html:31
 msgid "Мужской"
 msgstr "Male"
 
-#: genealogy/models.py:109
+#: genealogy/models.py:121
 #: templates/genealogy/_start.html:32
 msgid "Женский"
 msgstr "Female"
 
-#: genealogy/models.py:110
+#: genealogy/models.py:122
 msgid "Неизвестен"
 msgstr "Unknown"
 
-#: genealogy/models.py:119
+#: genealogy/models.py:131
 msgid "Для женщин — девичья. Смена фамилии хранится в вариантах имени."
 msgstr "For women — the maiden name. Surname changes are kept in the name variants."
 
-#: genealogy/models.py:123
+#: genealogy/models.py:135
 msgid "Без даты смерти в древе: у живых «2007–», у остальных «1849–?»."
 msgstr "Without a death date the tree shows “2007–” for the living and “1849–?” for others."
 
-#: genealogy/models.py:125
+#: genealogy/models.py:137
 msgid "семья родителей"
 msgstr "parents' family"
 
-#: genealogy/models.py:129
+#: genealogy/models.py:141
 msgid "Нужен, только если дат рождения нет, а порядок известен."
 msgstr "Only needed when birth dates are missing but the order is known."
 
-#: genealogy/models.py:167
+#: genealogy/models.py:182
 msgid "партнёр 1"
 msgstr "partner 1"
 
-#: genealogy/models.py:169
+#: genealogy/models.py:184
 msgid "партнёр 2"
 msgstr "partner 2"
 
-#: genealogy/models.py:194
+#: genealogy/models.py:210
 msgid "Например: Boskovice, Blansko, Чехия"
 msgstr "For example: Boskovice, Blansko, Czechia"
 
-#: genealogy/models.py:212
+#: genealogy/models.py:228
 msgid "Рождение"
 msgstr "Birth"
 
-#: genealogy/models.py:213
+#: genealogy/models.py:229
 msgid "Крещение"
 msgstr "Christening"
 
-#: genealogy/models.py:214
+#: genealogy/models.py:230
 msgid "Смерть"
 msgstr "Death"
 
-#: genealogy/models.py:215
+#: genealogy/models.py:231
 msgid "Погребение"
 msgstr "Burial"
 
-#: genealogy/models.py:216
+#: genealogy/models.py:232
 #: genealogy/timeline.py:34
 #: genealogy/timeline.py:36
 msgid "Брак"
 msgstr "Marriage"
 
-#: genealogy/models.py:217
+#: genealogy/models.py:233
 #: genealogy/timeline.py:39
 msgid "Развод"
 msgstr "Divorce"
 
-#: genealogy/models.py:218
+#: genealogy/models.py:234
 msgid "Место жительства"
 msgstr "Residence"
 
-#: genealogy/models.py:219
+#: genealogy/models.py:235
 msgid "Образование"
 msgstr "Education"
 
-#: genealogy/models.py:220
+#: genealogy/models.py:236
 msgid "Военная служба"
 msgstr "Military service"
 
-#: genealogy/models.py:221
+#: genealogy/models.py:237
 msgid "Эмиграция"
 msgstr "Emigration"
 
-#: genealogy/models.py:222
+#: genealogy/models.py:238
 msgid "Профессия"
 msgstr "Occupation"
 
-#: genealogy/models.py:223
+#: genealogy/models.py:239
 msgid "Вероисповедание"
 msgstr "Religion"
 
-#: genealogy/models.py:224
+#: genealogy/models.py:240
 msgid "Национальность"
 msgstr "Nationality"
 
-#: genealogy/models.py:225
-#: genealogy/models.py:319
+#: genealogy/models.py:241
+#: genealogy/models.py:340
 msgid "Другое"
 msgstr "Other"
 
-#: genealogy/models.py:238
+#: genealogy/models.py:254
 msgid "10.08.1962 · 1962 · около 1850 · до 1790 · после 1900 · 1850-1860"
 msgstr "10.08.1962 · 1962 · about 1850 · before 1790 · after 1900 · 1850-1860"
 
-#: genealogy/models.py:243
+#: genealogy/models.py:259
 msgid "Для фактов: например, «кузнец»"
 msgstr "For facts: for example, “blacksmith”"
 
-#: genealogy/models.py:275
+#: genealogy/models.py:296
 msgid "В браке"
 msgstr "Married name"
 
-#: genealogy/models.py:276
+#: genealogy/models.py:297
 msgid "Смена фамилии"
 msgstr "Surname change"
 
-#: genealogy/models.py:277
+#: genealogy/models.py:298
 msgid "Также известен как"
 msgstr "Also known as"
 
-#: genealogy/models.py:278
+#: genealogy/models.py:299
 msgid "Другое написание / транслитерация"
 msgstr "Other spelling / transliteration"
 
-#: genealogy/models.py:279
+#: genealogy/models.py:300
 msgid "Имя при крещении"
 msgstr "Baptismal name"
 
-#: genealogy/models.py:308
+#: genealogy/models.py:329
 msgid "Источник"
 msgstr "Source"
 
-#: genealogy/models.py:309
+#: genealogy/models.py:330
 msgid "Воспоминание"
 msgstr "Memory"
 
-#: genealogy/models.py:312
+#: genealogy/models.py:333
 msgid "Запись о рождении"
 msgstr "Birth record"
 
-#: genealogy/models.py:313
+#: genealogy/models.py:334
 msgid "Запись о крещении"
 msgstr "Baptism record"
 
-#: genealogy/models.py:314
+#: genealogy/models.py:335
 msgid "Запись о браке"
 msgstr "Marriage record"
 
-#: genealogy/models.py:315
+#: genealogy/models.py:336
 msgid "Запись о смерти"
 msgstr "Death record"
 
-#: genealogy/models.py:316
+#: genealogy/models.py:337
 msgid "Перепись"
 msgstr "Census"
 
-#: genealogy/models.py:317
+#: genealogy/models.py:338
 msgid "Фотография"
 msgstr "Photograph"
 
-#: genealogy/models.py:318
+#: genealogy/models.py:339
 msgid "Письмо / личный документ"
 msgstr "Letter / personal document"
 
-#: genealogy/models.py:330
+#: genealogy/models.py:351
 msgid "Архив, книга, семейный альбом…"
 msgstr "Archive, book, family album…"
 
-#: genealogy/models.py:361
+#: genealogy/models.py:385
 msgid "По нему узнаётся повторная загрузка того же файла."
 msgstr "Used to recognise a repeated upload of the same file."
 
-#: genealogy/models.py:407
+#: genealogy/models.py:436
 msgid "событие"
 msgstr "event"
 
-#: genealogy/models.py:409
+#: genealogy/models.py:438
 msgid "Страница, строка, кто на фото слева направо…"
 msgstr "Page, line, who is in the photo from left to right…"
 
-#: genealogy/models.py:39
+#: genealogy/models.py:51
 msgid "Древо %(owner)s"
 msgstr "Tree of %(owner)s"
 
-#: genealogy/models.py:40
+#: genealogy/models.py:52
 msgid "Древо №%(pk)s (без владельца)"
 msgstr "Tree #%(pk)s (no owner)"
 
-#: genealogy/models.py:99
+#: genealogy/models.py:111
 msgid "Приглашение от %(date)s"
 msgstr "Invitation of %(date)s"
 
-#: genealogy/models.py:179
+#: genealogy/models.py:194
 msgid "Семья №%(pk)s (родители неизвестны)"
 msgstr "Family #%(pk)s (parents unknown)"
 
-#: genealogy/models.py:183
+#: genealogy/models.py:198
 msgid "Партнёры должны быть разными людьми."
 msgstr "The partners must be different people."
 
-#: genealogy/onboarding.py:68
+#: genealogy/models.py:457
+msgid "Это событие другого человека."
+msgstr "This event belongs to another person."
+
+#: genealogy/onboarding.py:78
 msgid "Выберите файл GEDCOM (.ged)."
 msgstr "Choose a GEDCOM file (.ged)."
 
-#: genealogy/onboarding.py:70
+#: genealogy/onboarding.py:80
 msgid "Файл слишком большой (больше 30 МБ)."
 msgstr "The file is too large (over 30 MB)."
 
-#: genealogy/onboarding.py:79
+#: genealogy/onboarding.py:87
 msgid "Это не похоже на GEDCOM: в начале файла нет заголовка «0 HEAD»."
 msgstr "This does not look like GEDCOM: the file does not start with the “0 HEAD” header."
 
-#: genealogy/onboarding.py:82
+#: genealogy/onboarding.py:90
 msgid "В файле не нашлось ни одного человека."
 msgstr "No people were found in the file."
 
-#: genealogy/onboarding.py:36
+#: genealogy/onboarding.py:44
 msgid "В древе уже есть люди. Импорт возможен только в пустое древо."
 msgstr "The tree already has people in it. Import is only possible into an empty tree."
 
-#: genealogy/onboarding.py:77
-msgid "Файл не в кодировке UTF-8: некоторые буквы могут отображаться неверно."
-msgstr "The file is not in UTF-8 encoding: some letters may be shown incorrectly."
+#: genealogy/onboarding.py:84
+msgid "Файл в кодировке %(encoding)s, а не UTF-8. Проверьте, что буквы в именах прочитались верно."
+msgstr "The file is in %(encoding)s, not UTF-8. Check that the letters in names were read correctly."
 
 #: genealogy/timeline.py:41
 msgid "Рождение ребёнка"
@@ -732,44 +749,44 @@ msgstr "Birth of a son"
 msgid "Рождение дочери"
 msgstr "Birth of a daughter"
 
-#: genealogy/views.py:270
+#: genealogy/views.py:279
 msgid "Изменения сохранены."
 msgstr "Changes saved."
 
-#: genealogy/views.py:71
+#: genealogy/views.py:72
 msgid "Древо пустое"
 msgstr "The tree is empty"
 
-#: genealogy/views.py:226
+#: genealogy/views.py:235
 msgid "Такой файл уже есть: «%(title)s». Он привязан к этому человеку."
 msgstr "This file already exists: “%(title)s”. It has been linked to this person."
 
-#: genealogy/views.py:227
+#: genealogy/views.py:236
 msgid "Добавлено: «%(title)s»."
 msgstr "Added: “%(title)s”."
 
-#: genealogy/views.py:243
+#: genealogy/views.py:252
 msgid "Удалено: «%(title)s»."
 msgstr "Deleted: “%(title)s”."
 
-#: genealogy/views.py:244
+#: genealogy/views.py:253
 msgid "«%(title)s» больше не относится к этому человеку. У остальных материал остался."
 msgstr "“%(title)s” no longer belongs to this person. The others still have it."
 
-#: genealogy/views.py:264
+#: genealogy/views.py:273
 msgid "Изменений нет."
 msgstr "No changes."
 
-#: genealogy/views.py:157
-#: genealogy/views.py:155
+#: genealogy/views.py:166
+#: genealogy/views.py:164
 msgid "Неверный запрос."
 msgstr "Invalid request."
 
-#: genealogy/views.py:294
+#: genealogy/views.py:303
 msgid "%(code)s удалён(а)."
 msgstr "%(code)s deleted."
 
-#: genealogy/views.py:309
+#: genealogy/views.py:318
 msgid "Проверьте выделенные поля."
 msgstr "Check the highlighted fields."
 
@@ -789,23 +806,31 @@ msgstr "Spouses %(a)s and %(b)s are in different generations (%(ga)s and %(gb)s)
 msgid "%(parent)s выше ребёнка %(child)s на %(n)s поколения"
 msgstr "%(parent)s is %(n)s generations above child %(child)s"
 
-#: tree_engine/model.py:344
+#: tree_engine/model.py:397
 msgid "у человека есть и родители, и дети — он в середине линии древа"
 msgstr "the person has both parents and children — they are in the middle of a line"
 
-#: tree_engine/model.py:347
+#: tree_engine/model.py:400
 msgid "после удаления часть древа окажется оторванной (островок)"
 msgstr "after deletion part of the tree would be cut off (an island)"
 
-#: tree_engine/model.py:319
+#: tree_engine/model.py:351
+msgid "Цикл в предках: «%(child)s» и «%(parent)s» записаны предками друг друга. На древе не показано, что «%(child)s» — ребёнок «%(parent)s»; проверьте родителей обоих."
+msgstr "Loop in ancestry: “%(child)s” and “%(parent)s” are recorded as each other's ancestors. The tree does not show “%(child)s” as a child of “%(parent)s”; check the parents of both."
+
+#: tree_engine/model.py:361
+msgid "Цикл в предках: «%(child)s» и «%(parent)s» записаны предками друг друга"
+msgstr "Loop in ancestry: “%(child)s” and “%(parent)s” are recorded as each other's ancestors"
+
+#: tree_engine/model.py:372
 msgid "В древе есть островки, не связанные с остальными"
 msgstr "The tree has islands not connected to the rest"
 
-#: tree_engine/model.py:312
+#: tree_engine/model.py:365
 msgid "Семья %(id)s: больше двух партнёров"
 msgstr "Family %(id)s: more than two partners"
 
-#: tree_engine/model.py:315
+#: tree_engine/model.py:368
 msgid "Семья %(id)s: ссылка на несуществующего %(pid)s"
 msgstr "Family %(id)s: link to a non-existent %(pid)s"
 
@@ -1333,7 +1358,7 @@ msgstr "The whole tree as one file for printing"
 msgid "SVG для печати"
 msgstr "SVG for printing"
 
-#: templates/genealogy/tree.html:43
+#: templates/genealogy/tree.html:44
 msgid "Закрыть карточку"
 msgstr "Close card"
 

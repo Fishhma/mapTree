@@ -12,12 +12,14 @@
 """
 from __future__ import annotations
 
+from django.db import transaction
+from django.db.models import F
 from django.http import JsonResponse
 from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
-from tree_engine.gedcom import parse
+from tree_engine.gedcom import decode, parse
 
 from .editing import EditError, create_person
 from .importer import GedcomImportError, clear_tree, import_tree
@@ -29,6 +31,12 @@ MAX_GEDCOM_BYTES = 30 * 1024 * 1024
 def needs_start(tree: FamilyTree) -> bool:
     """Показывать ли окно первого входа: в древе ещё никого нет."""
     return not tree.people.exists()
+
+
+def _lock(tree: FamilyTree) -> None:
+    """Занять древо до конца транзакции: второй такой же запрос (двойной клик) подождёт
+    и увидит, что древо уже не пустое. В SQLite блокировку даёт первая запись."""
+    FamilyTree.objects.filter(pk=tree.pk).update(next_number=F("next_number"))
 
 
 def _refuse_if_started(tree: FamilyTree):
@@ -44,9 +52,11 @@ def _done(tree: FamilyTree) -> JsonResponse:
 
 
 @require_POST
+@transaction.atomic
 def start_self(request):
     """«Начать с нуля»: своя карточка. Все поля необязательны, как везде."""
     tree = FamilyTree.of(request.user)
+    _lock(tree)
     if refused := _refuse_if_started(tree):
         return refused
     data = {key: request.POST.get(key, "") for key in
@@ -68,13 +78,11 @@ def read_gedcom(upload) -> tuple[object, list[str]]:
         raise EditError(_("Выберите файл GEDCOM (.ged)."))
     if upload.size > MAX_GEDCOM_BYTES:
         raise EditError(_("Файл слишком большой (больше 30 МБ)."))
-    raw = upload.read()
+    text, encoding = decode(upload.read())         # UTF-8, UTF-16 или кодировка Windows
     notes = []
-    try:
-        text = raw.decode("utf-8-sig")
-    except UnicodeDecodeError:
-        text = raw.decode("utf-8", errors="replace")
-        notes.append(_("Файл не в кодировке UTF-8: некоторые буквы могут отображаться неверно."))
+    if encoding:
+        notes.append(_("Файл в кодировке %(encoding)s, а не UTF-8. Проверьте, что буквы в именах "
+                       "прочитались верно.") % {"encoding": encoding})
     if "0 HEAD" not in text[:2000]:
         raise EditError(_("Это не похоже на GEDCOM: в начале файла нет заголовка «0 HEAD»."))
     tree = parse(text)
@@ -94,9 +102,13 @@ def start_gedcom(request):
         return JsonResponse({"error": str(exc)}, status=400)
 
     if request.POST.get("action") == "import":
-        clear_tree(family_tree)      # остатки прежнего древа; номера — с P0001
         try:
-            import_tree(family_tree, tree, request.POST.get("root") or None)
+            with transaction.atomic():
+                _lock(family_tree)
+                if refused := _refuse_if_started(family_tree):     # двойной клик: первый уже загрузил
+                    return refused
+                clear_tree(family_tree)      # остатки прежнего древа; номера — с P0001
+                import_tree(family_tree, tree, request.POST.get("root") or None)
         except GedcomImportError as exc:
             return JsonResponse({"error": str(exc)}, status=400)
         family_tree.refresh_from_db()

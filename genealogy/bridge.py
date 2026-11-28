@@ -24,11 +24,13 @@ def build_tree(family_tree: FamilyTree) -> engine.Tree:
               for p in Person.objects.filter(tree=family_tree).exclude(child_order=None)}
     for f in Family.objects.filter(tree=family_tree):
         fid = str(f.pk)
-        partners = [str(x) for x in (f.partner1_id, f.partner2_id) if x]
+        partners = [str(x) for x in (f.partner1_id, f.partner2_id) if x and str(x) in tree.people]
         tree.families[fid] = engine.Family(id=fid, partners=partners)
         for pid in partners:
             tree.people[pid].families.append(fid)
     for pid, person in tree.people.items():
+        if person.parent_family not in tree.families:      # семья из чужого древа — не показываем
+            person.parent_family = None
         if person.parent_family:
             tree.families[person.parent_family].children.append(pid)
     for fam in tree.families.values():
@@ -51,7 +53,8 @@ def tree_payload(family_tree: FamilyTree) -> dict:
     if root is None:
         return {"people": {}, "families": {}, "boxes": [], "unions": [], "lines": [], "rows": [],
                 "width": 800, "height": 400, "card": {"w": CARD_W, "h": CARD_H},
-                "root": None, "warnings": []}
+                "root": None, "warnings": [], "problems": []}
+    problems = tree.break_cycles()       # ошибки в данных, которые пользователь должен увидеть
     layout = compute_layout(tree, root)
     codes = dict(Person.objects.filter(tree=family_tree).values_list("pk", "code"))
     people = {}
@@ -76,5 +79,5 @@ def tree_payload(family_tree: FamilyTree) -> dict:
         "rows": [{"gen": g, "y": y} for g, y in sorted(layout.rows.items())],
         "width": round(layout.width), "height": round(layout.height),
         "card": {"w": CARD_W, "h": CARD_H},
-        "root": root, "warnings": layout.warnings,
+        "root": root, "warnings": layout.warnings, "problems": problems,
     }

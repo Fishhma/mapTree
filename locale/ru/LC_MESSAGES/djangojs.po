@@ -9,14 +9,14 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
 
-#: static/genealogy/start.js:94
+#: static/genealogy/start.js:95
 msgid "В файле %(n)s человек"
 msgid_plural "В файле %(n)s человек"
 msgstr[0] "В файле %(n)s человек"
 msgstr[1] "В файле %(n)s человека"
 msgstr[2] "В файле %(n)s человек"
 
-#: static/genealogy/start.js:95
+#: static/genealogy/start.js:96
 msgid "и %(n)s семья."
 msgid_plural "и %(n)s семей."
 msgstr[0] "и %(n)s семья."

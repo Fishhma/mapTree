@@ -31,15 +31,15 @@ def build(people: dict, families: list) -> Tree:
     return t
 
 
-# Отец Libor: 1-й брак (сын Ondřej, 1986), 2-й брак с Юлией (сын Marian, 2007).
-# У Юлии записан только отец Евгений, без его предков.
-HANUS = build(
-    {"praded": ("Прадед", "M", 1900), "ded": ("Дед", "M", 1932), "libor": ("Libor", "M", 1962),
-     "wife1": ("1-я жена", "F", 1964), "julia": ("Юлия", "F", 1970), "evg": ("Евгений", "M", 1947),
-     "ondrej": ("Ondřej", "M", 1986), "marian": ("Marian", "M", 2007), "uncle": ("Дядя", "M", 1959)},
-    [("f_old", ["praded"], ["ded"]), ("f_ded", ["ded"], ["uncle", "libor"]),
-     ("f1", ["libor", "wife1"], ["ondrej"]), ("f2", ["libor", "julia"], ["marian"]),
-     ("f_evg", ["evg"], ["julia"])],
+# Отец Radek: 1-й брак (сын Vojtěch, 1986), 2-й брак с Юлией (сын Lukáš, 2007).
+# У Дарьи записан только отец Аркадий, без его предков.
+SAMPLE = build(
+    {"praded": ("Прадед", "M", 1900), "ded": ("Дед", "M", 1932), "radek": ("Radek", "M", 1962),
+     "wife1": ("1-я жена", "F", 1964), "darya": ("Дарья", "F", 1970), "ark": ("Аркадий", "M", 1947),
+     "vojtech": ("Vojtěch", "M", 1986), "lukas": ("Lukáš", "M", 2007), "uncle": ("Дядя", "M", 1959)},
+    [("f_old", ["praded"], ["ded"]), ("f_ded", ["ded"], ["uncle", "radek"]),
+     ("f1", ["radek", "wife1"], ["vojtech"]), ("f2", ["radek", "darya"], ["lukas"]),
+     ("f_evg", ["ark"], ["darya"])],
 )
 
 
@@ -82,9 +82,11 @@ class GedcomTest(unittest.TestCase):
         self.assertEqual(self.tree.validate(), [])
 
     def test_patronymic_and_multiple_marriages(self):
-        julia = self.tree.people["@I3@"]
-        self.assertEqual((julia.given, julia.patronymic, julia.surname), ("Юлия", "Евгеньевна", "Секо"))
-        self.assertEqual(len(self.tree.people["@I2@"].families), 2)   # Libor: два брака
+        # Имён из настоящего файла в тестах нет: проверяем только, что отчество выделено.
+        person = self.tree.people["@I3@"]
+        self.assertTrue(person.given and person.patronymic and person.surname)
+        self.assertTrue(person.patronymic.endswith(("вна", "вич")))
+        self.assertEqual(len(self.tree.people["@I2@"].families), 2)   # два брака
 
     def test_person_without_any_data(self):
         t = parse("0 @I1@ INDI\n0 @F1@ FAM\n1 CHIL @I1@\n0 TRLR")
@@ -94,18 +96,18 @@ class GedcomTest(unittest.TestCase):
 
 class GenerationsTest(unittest.TestCase):
     def test_half_brother_same_generation_regardless_of_age(self):
-        gen, warnings = assign_generations(HANUS, "marian")
-        self.assertEqual(gen["marian"], 1)
-        self.assertEqual(gen["ondrej"], 1)          # родился в 1986, но поколение то же
-        self.assertEqual(gen["libor"], 2)
+        gen, warnings = assign_generations(SAMPLE, "lukas")
+        self.assertEqual(gen["lukas"], 1)
+        self.assertEqual(gen["vojtech"], 1)          # родился в 1986, но поколение то же
+        self.assertEqual(gen["radek"], 2)
         self.assertEqual(gen["praded"], 4)
         self.assertEqual(warnings, [])
 
     def test_married_in_spouse_parent_is_one_level_above_her(self):
-        # Именно здесь ломался старый код: Евгений улетал на уровень прадеда.
-        gen, _ = assign_generations(HANUS, "marian")
-        self.assertEqual(gen["julia"], 2)
-        self.assertEqual(gen["evg"], 3)
+        # Именно здесь ломался старый код: Аркадий улетал на уровень прадеда.
+        gen, _ = assign_generations(SAMPLE, "lukas")
+        self.assertEqual(gen["darya"], 2)
+        self.assertEqual(gen["ark"], 3)
 
     def test_youngest_row_is_generation_one(self):
         # У опорного человека появился племянник: нумерация начинается с племянника, без 0.
@@ -128,7 +130,7 @@ class GenerationsTest(unittest.TestCase):
 
 class DeletionTest(unittest.TestCase):
     def test_person_in_middle_of_line_cannot_be_deleted(self):
-        self.assertTrue(deletion_blockers(HANUS, "libor"))     # есть и отец, и дети
+        self.assertTrue(deletion_blockers(SAMPLE, "radek"))     # есть и отец, и дети
 
     def test_top_ancestor_with_children_can_be_deleted(self):
         t = build({"x": ("Дед", "M", None), "a": ("Сын", "M", None), "b": ("Дочь", "F", None)},
@@ -136,10 +138,10 @@ class DeletionTest(unittest.TestCase):
         self.assertEqual(deletion_blockers(t, "x"), [])        # выше него никого нет
 
     def test_childless_one_of_several_children_can_be_deleted(self):
-        self.assertEqual(deletion_blockers(HANUS, "uncle"), [])
+        self.assertEqual(deletion_blockers(SAMPLE, "uncle"), [])
 
     def test_deletion_that_creates_island_is_blocked(self):
-        # Бездетная Юлия: её отец Евгений остался бы оторванным островком.
+        # Бездетная Дарья: её отец Аркадий остался бы оторванным островком.
         t = build({"a": ("A", "M", None), "b": ("B", "F", None), "bf": ("Отец B", "M", None)},
                   [("f", ["a", "b"], []), ("fb", ["bf"], ["b"])])
         self.assertIn("островок", " ".join(deletion_blockers(t, "b")))
@@ -200,7 +202,7 @@ class LayoutTest(unittest.TestCase):
         self.assertEqual({x for x, _ in path}, {lay.unions["fam"].x})   # вертикаль без ступеньки
 
     def test_lonely_partner_without_children_draws_nothing(self):
-        t = build({"j": ("Josef", "M", None), "r": ("Renata", "F", None), "t": ("Taťána", "F", None)},
+        t = build({"j": ("Viktor", "M", None), "r": ("Libuše", "F", None), "t": ("Hedvika", "F", None)},
                   [("old", ["j"], []), ("fam", ["j", "t"], ["r"])])
         lay = compute_layout(t, "r")
         self.assertNotIn("old", lay.unions)
@@ -282,14 +284,14 @@ class LayoutTest(unittest.TestCase):
         self.assertEqual(rounded_path([(5, 0), (5, 10), (5, 10), (5, 40)]), "M 5.0 0.0 L 5.0 40.0")
 
     def test_second_marriage_layout(self):
-        layout = compute_layout(HANUS, "marian")
-        self.check_no_overlap(HANUS, layout)
+        layout = compute_layout(SAMPLE, "lukas")
+        self.check_no_overlap(SAMPLE, layout)
         b = layout.boxes
-        self.assertLess(b["wife1"].x, b["libor"].x)    # Libor между двумя жёнами
-        self.assertLess(b["libor"].x, b["julia"].x)
-        self.assertLess(b["ondrej"].x, b["marian"].x)  # дети под своими союзами
-        self.assertEqual(b["ondrej"].y, b["marian"].y)
-        self.assertEqual(count_crossings(HANUS, layout), 0)
+        self.assertLess(b["wife1"].x, b["radek"].x)    # Radek между двумя жёнами
+        self.assertLess(b["radek"].x, b["darya"].x)
+        self.assertLess(b["vojtech"].x, b["lukas"].x)  # дети под своими союзами
+        self.assertEqual(b["vojtech"].y, b["lukas"].y)
+        self.assertEqual(count_crossings(SAMPLE, layout), 0)
 
     @needs_ged
     def test_real_tree(self):
@@ -400,3 +402,60 @@ class UserDateInputTest(unittest.TestCase):
                  "около 10 августа 1962": "ABT 10 AUG 1962", "32 августа 1962": "32 августа 1962"}
         for given, expected in cases.items():
             self.assertEqual(normalize_date(given), expected, given)
+
+
+class CycleTest(unittest.TestCase):
+    """Человек оказался собственным предком (ошибка в данных): древо всё равно строится."""
+
+    def cyclic(self):
+        # a — родитель b, b — родитель c, а c записан родителем a.
+        return build({"a": ("Алла", "F", 1900), "b": ("Борис", "M", 1925), "c": ("Вера", "F", 1950)},
+                     [("f1", ["a"], ["b"]), ("f2", ["b"], ["c"]), ("f3", ["c"], ["a"])])
+
+    def test_validate_reports_the_cycle(self):
+        problems = self.cyclic().validate()
+        self.assertTrue(any("Цикл в предках" in p for p in problems), problems)
+        self.assertEqual(SAMPLE.ancestor_cycles(), [])
+
+    def test_layout_drops_the_closing_link_and_warns(self):
+        tree = self.cyclic()
+        layout = compute_layout(tree, "a")
+        self.assertEqual(len(layout.boxes), 3)
+        self.assertTrue(any("Цикл в предках" in w for w in layout.warnings))
+        self.assertEqual(tree.ancestor_cycles(), [])                 # связь убрана только в памяти
+
+    def test_marriage_between_relatives_is_not_a_cycle(self):
+        tree = build({"p": ("Отец", "M", 1900), "x": ("Сын", "M", 1925), "y": ("Дочь", "F", 1927),
+                      "z": ("Внук", "M", 1950)},
+                     [("f1", ["p"], ["x", "y"]), ("f2", ["x", "y"], ["z"])])
+        self.assertEqual(tree.ancestor_cycles(), [])
+
+
+class GedcomRobustnessTest(unittest.TestCase):
+    """Обрезанные файлы, приёмные семьи, кодировки — вымышленные мини-файлы."""
+
+    def test_links_to_missing_families_are_dropped(self):
+        tree = parse("0 HEAD\n0 @I1@ INDI\n1 NAME Jan /Novák/\n1 FAMC @F9@\n1 FAMS @F8@\n0 TRLR\n")
+        person = tree.people["@I1@"]
+        self.assertIsNone(person.parent_family)
+        self.assertEqual(person.families, [])
+        tree.validate()                                              # не падает
+
+    def test_birth_family_wins_over_adoptive(self):
+        tree = parse("0 HEAD\n"
+                     "0 @I1@ INDI\n1 NAME Petr /Dítě/\n1 FAMC @F2@\n2 PEDI adopted\n1 FAMC @F1@\n2 PEDI birth\n"
+                     "0 @I2@ INDI\n1 NAME Otec /Rodný/\n1 SEX m\n0 @I3@ INDI\n1 NAME Otec /Adoptivní/\n"
+                     "0 @F1@ FAM\n1 HUSB @I2@\n1 CHIL @I1@\n0 @F2@ FAM\n1 HUSB @I3@\n1 CHIL @I1@\n0 TRLR\n")
+        self.assertEqual(tree.people["@I1@"].parent_family, "@F1@")
+        self.assertEqual(tree.families["@F1@"].children, ["@I1@"])
+        self.assertEqual(tree.families["@F2@"].children, [])         # одна семья родителей
+        self.assertEqual(tree.people["@I2@"].sex, "M")              # «SEX m» в нижнем регистре
+
+    def test_encodings(self):
+        from tree_engine.gedcom import decode
+        ru = "0 HEAD\n1 CHAR ANSI\n0 @I1@ INDI\n1 NAME Иван Петрович /Сидоров/\n"
+        cs = "0 HEAD\n1 CHAR ANSI\n0 @I1@ INDI\n1 NAME Jiří /Dvořák/\n2 PLAC Žďár, Čechy\n"
+        self.assertEqual(decode(ru.encode("cp1251")), (ru, "cp1251"))
+        self.assertEqual(decode(cs.encode("cp1250")), (cs, "cp1250"))
+        self.assertEqual(decode(ru.encode("utf-16")), (ru, "UTF-16"))
+        self.assertEqual(decode(cs.encode("utf-8")), (cs, None))

@@ -21,6 +21,18 @@ from .storage import NAME_LIMIT, material_path, thumbnail_path, view_copy_path
 from tree_engine.model import FuzzyDate, normalize_date
 
 
+def check_same_tree(tree_id, **related) -> None:
+    """Всё, что связывается, — из одного древа. Иначе (например, в админке, где поиск видит все
+    древа) чужой человек попал бы в древо, а древо перестало бы строиться."""
+    errors = {}
+    for field, obj in related.items():
+        if obj is not None and tree_id is not None and obj.tree_id != tree_id:
+            errors[field] = _("Это из другого древа. Связывать можно только людей, семьи, места "
+                              "и материалы одного древа.")
+    if errors:
+        raise ValidationError(errors)
+
+
 class FamilyTree(models.Model):
     """Древо одного пользователя."""
     owner = models.OneToOneField(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.CASCADE,
@@ -141,6 +153,9 @@ class Person(models.Model):
         name = " ".join(x for x in (self.given_name, self.patronymic, self.birth_surname) if x)
         return f"{name or '?'} ({self.code})"
 
+    def clean(self):
+        check_same_tree(self.tree_id, parent_family=self.parent_family)
+
     def save(self, *args, **kwargs):
         if not self.code:      # собственная нумерация внутри древа: P0001, P0002, …
             self.code = self.tree.take_number()
@@ -181,6 +196,7 @@ class Family(models.Model):
     def clean(self):
         if self.partner1_id and self.partner1_id == self.partner2_id:
             raise ValidationError(_("Партнёры должны быть разными людьми."))
+        check_same_tree(self.tree_id, partner1=self.partner1, partner2=self.partner2)
 
     @property
     def partners(self):
@@ -254,6 +270,11 @@ class Event(models.Model):
 
     def __str__(self):
         return " ".join(x for x in (self.get_kind_display(), self.date_display) if x)
+
+    def clean(self):
+        owner = self.person if self.person_id else self.family if self.family_id else None
+        if owner is not None:
+            check_same_tree(owner.tree_id, place=self.place)
 
     def save(self, *args, **kwargs):
         self.date = normalize_date(self.date)
@@ -352,6 +373,9 @@ class Source(models.Model):
         return FuzzyDate(self.date).sort_int if self.date else 99999999
 
 
+_UNREADABLE_FILES: set[int] = set()      # SourceFile.pk, превью которых сделать не удалось
+
+
 class SourceFile(models.Model):
     source = models.ForeignKey(Source, on_delete=models.CASCADE, related_name="files")
     # Где лежат файлы и как называются — genealogy/storage.py (media/trees/<древо>/…).
@@ -378,10 +402,15 @@ class SourceFile(models.Model):
                                                              "bmp"}
 
     def ensure_copies(self) -> None:
-        """Файлы, загруженные до появления превью, получают его при первом показе."""
-        if self.is_image and not self.thumbnail:
-            from .images import make_copies
-            make_copies(self)
+        """Файлы, загруженные до появления превью, получают его при первом показе.
+
+        Если файл не читается (повреждён) — пробуем один раз за запуск сервера, а не на каждом показе.
+        """
+        if not self.is_image or self.thumbnail or self.pk in _UNREADABLE_FILES:
+            return
+        from .images import make_copies
+        if not (self.file.storage.exists(self.file.name) and make_copies(self)):
+            _UNREADABLE_FILES.add(self.pk)
 
     @property
     def preview_url(self) -> str:
@@ -412,10 +441,20 @@ class Citation(models.Model):
         verbose_name = _("ссылка на источник")
         verbose_name_plural = _("ссылки на источники")
         constraints = [models.UniqueConstraint(fields=["source", "person", "event"],
-                                               name="unique_citation")]
+                                               name="unique_citation"),
+                       # NULL в SQL не равен NULL: без этого «материал ↔ человек» без события
+                       # можно было записать дважды.
+                       models.UniqueConstraint(fields=["source", "person"], condition=models.Q(event=None),
+                                               name="unique_citation_without_event")]
 
     def __str__(self):
         return f"{self.source} → {self.person}"
+
+    def clean(self):
+        if self.person_id and self.source_id:
+            check_same_tree(self.person.tree_id, source=self.source)
+        if self.event_id and self.person_id and self.event.person_id != self.person_id:
+            raise ValidationError({"event": _("Это событие другого человека.")})
 
 
 class LoginAttempt(models.Model):

@@ -28,11 +28,19 @@ def _text(data: dict, key: str) -> str:
 
 
 def find_or_create_place(tree, name: str) -> Place | None:
-    """Место по названию (без учёта регистра) в этом древе; если такого нет — новое."""
+    """Место по названию (без учёта регистра, в том числе «Брно» = «брно», «Čechy» = «čechy»)
+    в этом древе; если такого нет — новое.
+
+    Сравнение — в Python (casefold): SQLite без учёта регистра сравнивает только латиницу.
+    """
+    name = " ".join((name or "").split())
     if not name:
         return None
-    return (Place.objects.filter(tree=tree, name__iexact=name).first()
-            or Place.objects.create(tree=tree, name=name))
+    key = name.casefold()
+    for place in Place.objects.filter(tree=tree).only("pk", "name"):
+        if place.name.casefold() == key:
+            return place
+    return Place.objects.create(tree=tree, name=name)
 
 
 def create_person(tree, data: dict) -> Person:
@@ -68,6 +76,10 @@ def add_relative(person: Person, relation: str, data: dict, family_id=None) -> P
         raise EditError(_("У человека уже указаны оба родителя."))
     family = None
     if relation in ("child", "spouse") and family_id:
+        try:
+            family_id = int(family_id)
+        except (TypeError, ValueError):
+            raise EditError(_("Этот союз не относится к выбранному человеку.")) from None
         family = person.families.filter(pk=family_id).first()
         if family is None:
             raise EditError(_("Этот союз не относится к выбранному человеку."))
@@ -192,10 +204,22 @@ def add_material(person: Person, category: str, upload, title: str = "", date: s
             tree=person.tree, category=category, title=" ".join(title.split()) or Path(upload.name).stem,
             kind=Source.Kind.PHOTO if category == Source.Category.MEMORY else Source.Kind.OTHER,
             date=" ".join(date.split()))
-        # Имя файла — номер человека и название с сайта: «P0022 Narození Ignác 1904.jpg».
+        # Имя файла — номер человека и название с сайта: «P0042 Narození Petr 1904.jpg».
         upload.name = material_filename(person.code, source.title, Path(upload.name).suffix)
-        make_copies(SourceFile.objects.create(source=source, file=upload, sha256=digest))
-        existed = False
+        stored = SourceFile(source=source, sha256=digest)
+        try:
+            stored.file.save(upload.name, upload, save=False)
+            stored.save()
+            make_copies(stored)
+            Citation.objects.get_or_create(source=source, person=person, event=None)
+        except BaseException:
+            # Транзакция откатит записи в базе, а записанные файлы убираем сами — иначе на диске
+            # остались бы файлы, о которых база не знает.
+            for field in (stored.file, stored.thumbnail, stored.view_copy):
+                if field:
+                    field.storage.delete(field.name)
+            raise
+        return source, False
     Citation.objects.get_or_create(source=source, person=person, event=None)
     return source, existed
 

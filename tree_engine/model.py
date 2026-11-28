@@ -304,9 +304,62 @@ class Tree:
         fam = self.people[pid].parent_family
         return [c for c in self.families[fam].children if c != pid] if fam else []
 
+    def name(self, pid: str) -> str:
+        p = self.people[pid]
+        return " ".join(x for x in (p.given, p.surname) if x) or "?"
+
+    def ancestor_cycles(self) -> list[tuple[str, str]]:
+        """Связи «родитель → ребёнок», замыкающие цикл: человек оказался собственным предком.
+
+        Обход в глубину по графу «родитель → дети» без рекурсии (древо может быть глубоким).
+        Возвращает пары (родитель, ребёнок) — обратные рёбра; без них циклов нет.
+        Обход начинается со старших, поэтому замыкающей обычно оказывается связь
+        «старший записан ребёнком младшего» — как правило, она и ошибочна.
+        """
+        state = dict.fromkeys(self.people, 0)          # 0 — не был, 1 — на пути, 2 — обработан
+        back = []
+        for start in sorted(self.people, key=lambda pid: self.people[pid].birth_key):
+            if state[start]:
+                continue
+            state[start] = 1
+            stack = [(start, iter(self.children(start)))]
+            while stack:
+                node, rest = stack[-1]
+                child = next(rest, None)
+                if child is None:
+                    state[node] = 2
+                    stack.pop()
+                elif state.get(child) == 1:
+                    back.append((node, child))
+                elif state.get(child) == 0:
+                    state[child] = 1
+                    stack.append((child, iter(self.children(child))))
+        return back
+
+    def break_cycles(self) -> list[str]:
+        """Убрать (только в памяти, не в базе) связи, замыкающие цикл в предках.
+
+        Цикл — ошибка в данных, но древо всё равно должно показываться: связь «ребёнок»
+        у того, кто оказался своим же предком, не рисуется, а в предупреждениях сказано, где искать.
+        """
+        warnings = []
+        for parent, child in self.ancestor_cycles():
+            fam = self.people[child].parent_family
+            if fam in self.families and child in self.families[fam].children:
+                self.families[fam].children.remove(child)
+            self.people[child].parent_family = None
+            warnings.append(_("Цикл в предках: «%(child)s» и «%(parent)s» записаны предками друг друга. "
+                              "На древе не показано, что «%(child)s» — ребёнок «%(parent)s»; "
+                              "проверьте родителей обоих.")
+                            % {"child": self.name(child), "parent": self.name(parent)})
+        return warnings
+
     def validate(self) -> list[str]:
-        """Проверка целостности: ссылки, двойное членство, островки."""
+        """Проверка целостности: ссылки, двойное членство, циклы в предках, островки."""
         problems = []
+        for parent, child in self.ancestor_cycles():
+            problems.append(_("Цикл в предках: «%(child)s» и «%(parent)s» записаны предками друг друга")
+                            % {"child": self.name(child), "parent": self.name(parent)})
         for f in self.families.values():
             if len(f.partners) > 2:
                 problems.append(_("Семья %(id)s: больше двух партнёров") % {"id": f.id})

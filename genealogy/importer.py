@@ -43,6 +43,12 @@ def import_tree(family_tree: FamilyTree, tree: Tree, root_gid: str | None = None
     root_gid — кто опорный человек (например, «@I1@»); если не задан — первый в файле.
     Возвращает {"people": …, "families": …, "places": …, "root": Person | None}.
     """
+    if cycles := tree.ancestor_cycles():
+        parent, child = cycles[0]
+        raise GedcomImportError(
+            _("В файле ошибка: «%(child)s» и «%(parent)s» записаны предками друг друга (цикл в предках). "
+              "Исправьте их родителей в своей программе и выгрузите GEDCOM заново.")
+            % {"child": tree.name(child), "parent": tree.name(parent)})
     if Person.objects.filter(tree=family_tree).exists():
         if not replace:
             raise GedcomImportError(_("В древе уже есть люди."))

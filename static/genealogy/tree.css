@@ -102,6 +102,15 @@ body.panel-open .stats { display: none; }
   animation: toast-out .4s 4s forwards; }
 @keyframes toast-out { to { opacity: 0; visibility: hidden; } }
 .message code { background: var(--surface); padding: 2px 6px; border-radius: 4px; color: var(--ink); }
+/* Ошибки в данных (цикл в предках и т. п.): древо показано, а здесь — что исправить. */
+.problems { position: absolute; left: 16px; bottom: 16px; z-index: 3; max-width: min(520px, calc(100% - 32px));
+  padding: 12px 40px 12px 14px; border: 1px solid #e3b9c3; border-radius: 8px; background: #fbeff2;
+  color: #7a1f33; font-size: 14px; box-shadow: 0 4px 16px rgb(29 42 48 / .12); }
+.problems[hidden] { display: none; }
+.problems ul { margin: 6px 0 0; padding-left: 18px; }
+.problems-close { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; padding: 0; border: 0;
+  border-radius: 50%; background: none; color: inherit; font-size: 18px; cursor: pointer; }
+.problems-close:hover { background: rgb(122 31 51 / .08); }
 
 /* ---------- панель человека ---------- */
 .panel { position: fixed; top: 0; right: 0; bottom: 0; width: var(--panel-w); background: var(--surface);

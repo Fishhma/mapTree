@@ -45,7 +45,7 @@ function fit(text, font, width) {
   return s + "…";
 }
 
-// Поиск без учёта диакритики и алфавита: «seko» найдёт «Секо», «hanus» — «Hanuš».
+// Поиск без учёта диакритики и алфавита: «ivanov» найдёт «Иванов», «novak» — «Novák».
 const CYR = { а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "e", ж: "zh", з: "z", и: "i", й: "y",
   к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r", с: "s", т: "t", у: "u", ф: "f", х: "h",
   ц: "c", ч: "ch", ш: "sh", щ: "sch", ъ: "", ы: "y", ь: "", э: "e", ю: "yu", я: "ya" };
@@ -231,21 +231,42 @@ function highlight(id) {
   }
 }
 
+// Ответ сервера → JSON; при ошибке — исключение с понятным текстом от сервера (например,
+// «Вы вышли из аккаунта…» при истёкшем входе), если он есть.
+async function readJSON(res) {
+  const body = await res.json().catch(() => null);
+  if (!res.ok || !body) throw new ServerError(body?.error, res.status);
+  return body;
+}
+
+class ServerError extends Error {
+  constructor(message, status) {
+    super(message || "");
+    this.fromServer = Boolean(message);
+    this.status = status;
+  }
+}
+
+// Каждое новое содержимое панели получает номер: запоздавший ответ на старый запрос
+// (например, карточка, пока уже открыта форма «+») ничего не затирает.
+let panelTicket = 0;
+
 async function select(id, { center = true } = {}) {
   if (!data.people[id]) return;
   selected = id;
+  const ticket = ++panelTicket;
   highlight(id);
   history.replaceState(null, "", "#" + data.people[id].code);
   openPanel();
   if (center) centerOn(id);
   panelBody.replaceChildren(h("p", { class: "p-empty" }, gettext("Загрузка…")));
   try {
-    const res = await fetch(`/api/people/${id}/`);
-    if (!res.ok) throw new Error(res.status);
-    const person = await res.json();
-    if (selected === id) renderPanel(person);
-  } catch {
-    panelBody.replaceChildren(h("p", { class: "p-empty" }, gettext("Не удалось загрузить карточку. Обновите страницу.")));
+    const person = await readJSON(await fetch(`/api/people/${id}/`));
+    if (ticket === panelTicket) renderPanel(person);
+  } catch (err) {
+    if (ticket !== panelTicket) return;
+    panelBody.replaceChildren(h("p", { class: "p-empty" },
+      err.fromServer ? err.message : gettext("Не удалось загрузить карточку. Обновите страницу.")));
   }
 }
 
@@ -314,11 +335,11 @@ function renderPanel(p) {
         n.date ? `, ${n.date}` : "", n.note ? ` (${n.note})` : "")))
       : h("p", { class: "p-empty" }, gettext("Пока нет"))),
     section(interpolate(gettext("Источники (%(n)s)"), { n: p.sources.length }, true), p.sources.length ? p.sources.map((s) => h("div", { class: "source" },
-      h("strong", {}, h("a", { href: s.admin_url }, s.title)),
+      h("strong", {}, h("a", { href: s.url }, s.title)),
       h("span", { class: "meta" }, [s.kind, s.date, s.event, s.detail].filter(Boolean).join(" · ")),
       s.repository ? h("div", { class: "meta" }, s.repository, s.reference ? `, ${s.reference}` : "") : null,
       s.files.length ? h("div", { class: "thumbs" }, s.files.map((f) => h("a", { href: f.url, target: "_blank", title: f.caption },
-        f.is_image ? h("img", { src: f.url, alt: f.caption, loading: "lazy" }) : f.caption))) : null))
+        f.is_image && f.thumb ? h("img", { src: f.thumb, alt: f.caption, loading: "lazy" }) : f.caption))) : null))
       : h("p", { class: "p-empty" }, gettext("Пока нет"))),
     p.notes ? section(gettext("Жизнеописание"), h("p", { class: "notes" }, p.notes)) : null,
   ];
@@ -408,6 +429,7 @@ function spouseChoices(id) {
 
 function showAddForm(id, relation) {
   selected = id;
+  panelTicket++;
   highlight(id);
   openPanel();
   const person = data.people[id];
@@ -458,20 +480,25 @@ function showAddForm(id, relation) {
     }
     save.disabled = true;
     error.hidden = true;
+    let answer = null;
     try {
-      const res = await fetch(`/api/people/${id}/add/`, {
+      answer = await readJSON(await fetch(`/api/people/${id}/add/`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken() },
         body: JSON.stringify(body),
-      });
-      const answer = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(answer.error || gettext("Не удалось сохранить."));
+      }));
       await loadTree();
       select(answer.id);
     } catch (err) {
-      error.textContent = err instanceof TypeError ? gettext("Сервер не отвечает.") : err.message;
+      if (answer) {
+        // Человек уже сохранён — повторное «Сохранить» создало бы его второй раз.
+        error.textContent = gettext("Человек сохранён, но древо не обновилось. Обновите страницу.");
+      } else {
+        error.textContent = err instanceof TypeError ? gettext("Сервер не отвечает.")
+          : err.fromServer ? err.message : gettext("Не удалось сохранить.");
+        save.disabled = false;
+      }
       error.hidden = false;
-      save.disabled = false;
     }
   });
 
@@ -540,17 +567,15 @@ searchInput.addEventListener("keydown", (e) => {
 
 // ---------- запуск ----------
 async function loadTree() {
-  const res = await fetch("/api/tree/");
-  if (!res.ok) throw new Error(res.status);
-  data = await res.json();
+  data = await readJSON(await fetch("/api/tree/"));
   draw();
 }
 
 async function init() {
   try {
     await loadTree();
-  } catch {
-    showMessage(gettext("Не удалось загрузить древо. Проверьте, что сервер запущен."));
+  } catch (err) {
+    showMessage(err.fromServer ? err.message : gettext("Не удалось загрузить древо. Проверьте, что сервер запущен."));
     return;
   }
   if (!data.boxes.length) {
@@ -566,6 +591,19 @@ async function init() {
     fitAll();
   }
   for (const w of data.warnings) console.warn("Древо:", w);
+  showProblems(data.problems);
+}
+
+// Ошибки в данных (например, цикл в предках): древо показано без ошибочной связи, а здесь — где искать.
+function showProblems(problems) {
+  const box = $("problems");
+  box.hidden = !problems?.length;
+  if (box.hidden) return;
+  box.replaceChildren(
+    h("strong", {}, gettext("Ошибки в данных")),
+    h("ul", {}, problems.map((p) => h("li", {}, p))),
+    h("button", { type: "button", class: "problems-close", "aria-label": gettext("Скрыть"),
+      onclick: () => { box.hidden = true; } }, "×"));
 }
 
 function showMessage(text) {

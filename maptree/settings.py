@@ -28,7 +28,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
-    "django.contrib.auth.middleware.LoginRequiredMiddleware",   # всё — только после входа
+    "genealogy.middleware.LoginRequiredMiddleware",             # всё — только после входа (API — ошибка JSON)
     "genealogy.middleware.UserLanguageMiddleware",              # после входа — язык из «Аккаунта»
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
