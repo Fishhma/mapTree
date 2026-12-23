@@ -10,6 +10,12 @@ ENV = load_env(BASE_DIR / ".env")
 SECRET_KEY = ENV["SECRET_KEY"]
 DEBUG = flag(ENV.get("DEBUG"), default=True)                 # сайт локальный; для интернета — False
 ALLOWED_HOSTS = items(ENV.get("ALLOWED_HOSTS"), default=["127.0.0.1", "localhost"])
+# Где лежат база и media/: по умолчанию папка проекта, в Docker — подключённая папка (/data).
+DATA_DIR = Path(ENV.get("DATA_DIR") or BASE_DIR)
+
+if flag(ENV.get("HTTPS"), default=False):                    # только за прокси, который принимает HTTPS
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = True
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -23,6 +29,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",               # CSS и JS без отдельного веб-сервера
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware",                # язык до входа: cookie или браузер
     "django.middleware.common.CommonMiddleware",
@@ -59,7 +66,7 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 
-DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3"}}
+DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": DATA_DIR / "db.sqlite3"}}
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # Интерфейс: русский (исходный язык строк в коде), английский, чешский — см. genealogy/i18n.py.
@@ -75,6 +82,7 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
+STATIC_ROOT = BASE_DIR / "staticfiles"                       # сюда собирает collectstatic (Docker)
 # К адресу CSS/JS добавляется ?v=<хеш содержимого>: после правки браузер сразу берёт новый файл.
 STORAGES = {
     # Файлы материалов: понятные имена с пробелами, повтор — «Имя (2).jpg» (genealogy/storage.py)
@@ -83,7 +91,7 @@ STORAGES = {
 }
 # Сканы документов и фотографии источников
 MEDIA_URL = "media/"
-MEDIA_ROOT = BASE_DIR / "media"
+MEDIA_ROOT = DATA_DIR / "media"
 DATA_UPLOAD_MAX_MEMORY_SIZE = 50 * 1024 * 1024
 
 # Вход: после стольких неудачных попыток подряд логин блокируется, пока администратор

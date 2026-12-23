@@ -292,8 +292,11 @@ media/trees/<id древа>/views/     копии для просмотра: JPE
   даже при верном пароле — поэтому правило действует везде, включая `/admin/`. Формы входа
   сайта и панели показывают, сколько попыток осталось. Разблокировка — действие в админке
   «Попытки входа» или команда `unlock_login`.
-- **Секреты** (`maptree/env.py`): `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS` читаются из `.env`
+- **Секреты** (`maptree/env.py`): `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`, `DATA_DIR`, `HTTPS` читаются из `.env`
   (вне git) и переменных окружения; если ключа нет, он создаётся и дописывается в `.env`.
+- **Docker** (`Dockerfile`): Gunicorn от UID 1000, база и `media/` — в подключённой папке `/data`
+  (`DATA_DIR`). CSS и JS раздаёт WhiteNoise: при `DEBUG=true` прямо из `static/`,
+  при `DEBUG=false` из `staticfiles/`, куда их при сборке образа кладёт `collectstatic`.
 
 ## Ключевые решения
 

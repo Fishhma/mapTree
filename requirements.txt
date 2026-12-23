@@ -1,2 +1,4 @@
 Django>=5.1,<6.0
 Pillow>=11
+whitenoise>=6.7
+gunicorn>=23; sys_platform != "win32"

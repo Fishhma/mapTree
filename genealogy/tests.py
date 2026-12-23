@@ -1366,6 +1366,17 @@ class EnvFileTest(TestCase):
             env["SECRET_KEY"] = "z-okruzeni"
             self.assertEqual(load_env(path)["SECRET_KEY"], "z-okruzeni")           # окружение важнее файла
 
+    def test_docker_settings_come_from_environment(self):
+        import tempfile
+        from unittest import mock
+        from maptree.env import load_env
+        docker = {"SECRET_KEY": "klic", "DATA_DIR": "/data", "HTTPS": "true"}
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict(os.environ, docker):
+            path = Path(folder) / ".env"
+            values = load_env(path)
+            self.assertEqual({k: values[k] for k in docker}, docker)
+            self.assertFalse(path.exists())              # ключ задан — файл в контейнере не нужен
+
     def test_env_file_is_ignored_by_git_and_example_has_no_real_key(self):
         root = Path(__file__).resolve().parent.parent
         self.assertIn(".env", (root / ".gitignore").read_text(encoding="utf-8").split())

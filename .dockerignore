@@ -1,0 +1,12 @@
+# Личные данные и секреты не должны попасть в образ
+.env
+db.sqlite3*
+media
+**/*.ged
+**/*.svg
+
+.git
+.venv
+.vscode
+staticfiles
+**/__pycache__

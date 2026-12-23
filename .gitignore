@@ -6,6 +6,9 @@ __pycache__/
 db.sqlite3
 media/
 
+# Статика, собранная collectstatic
+staticfiles/
+
 # Скомпилированные переводы: собираются из .po при запуске (genealogy/i18n.py)
 *.mo
 

@@ -57,4 +57,4 @@ def items(value: str | None, default: list[str]) -> list[str]:
     return [part.strip() for part in value.split(",") if part.strip()]
 
 
-KNOWN = ("SECRET_KEY", "DEBUG", "ALLOWED_HOSTS")
+KNOWN = ("SECRET_KEY", "DEBUG", "ALLOWED_HOSTS", "DATA_DIR", "HTTPS")
