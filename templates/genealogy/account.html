@@ -19,6 +19,12 @@
     {% blocktranslate trimmed %}Материалов: {{ materials }}.{% endblocktranslate %}</p>
   {% endwith %}
 
+  <section class="auth-card" id="print">
+    <h2>{% translate "Печать" %}</h2>
+    <p class="hint">{% translate "Всё древо одним векторным файлом — для печати плакатом любого размера." %}</p>
+    <p><a class="button-link" href="{% url 'tree-svg' %}">{% translate "SVG для печати" %}</a></p>
+  </section>
+
   <section class="auth-card" id="language">
     <h2>{% translate "Язык" %}</h2>
     {% for m in messages %}{% if m.extra_tags == "language" %}<p class="notice" role="status">{{ m }}</p>{% endif %}{% endfor %}

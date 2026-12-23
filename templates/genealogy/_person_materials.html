@@ -52,7 +52,11 @@
     <div class="dropzone" data-dropzone>
       <input type="file" name="file" id="file-{{ category }}" class="visually-hidden"
              accept="image/*,.tif,.tiff" aria-describedby="formats-{{ category }}">
-      <label for="file-{{ category }}" class="drop-empty">
+      {# Камера телефона: без name — файл в отправку кладёт JS, вместо поля выше. #}
+      <input type="file" id="camera-{{ category }}" class="visually-hidden" accept="image/*" capture="environment" data-camera>
+      <div class="drop-start">
+      {# ПК: вся зона — кнопка выбора, сюда же можно перетащить файл. #}
+      <label for="file-{{ category }}" class="drop-empty mouse-only">
         <svg class="drop-icon" viewBox="0 0 48 48" aria-hidden="true">
           <rect x="8" y="10" width="26" height="30" rx="3" fill="none" stroke="currentColor" stroke-width="2.5"
                 transform="rotate(-10 21 25)"/>
@@ -66,6 +70,21 @@
         <span class="drop-link">{% translate "Выбрать файл" %}</span>
         <span class="hint" id="formats-{{ category }}">{% translate "JPG, PNG, TIFF, WEBP, GIF или BMP" %}</span>
       </label>
+      {# Телефон и планшет (нет мыши): перетаскивать нечего — камера или галерея. #}
+      <div class="drop-empty drop-touch touch-only">
+        <svg class="drop-icon" viewBox="0 0 48 48" aria-hidden="true">
+          <path d="M6 16a3 3 0 0 1 3-3h7l3-4h10l3 4h7a3 3 0 0 1 3 3v19a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z"
+                fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+          <circle cx="24" cy="25" r="7" fill="none" stroke="currentColor" stroke-width="2.5"/>
+        </svg>
+        <span class="drop-text">{% translate "Сфотографируйте документ или выберите файл" %}</span>
+        <div class="drop-buttons">
+          <label for="camera-{{ category }}" class="button primary">{% translate "Сфотографировать" %}</label>
+          <label for="file-{{ category }}" class="button">{% translate "Выбрать файл" %}</label>
+        </div>
+        <span class="hint">{% translate "JPG, PNG, TIFF, WEBP, GIF или BMP" %}</span>
+      </div>
+      </div>
       <div class="drop-chosen" hidden>
         <img class="preview" alt="">
         <div class="drop-file">

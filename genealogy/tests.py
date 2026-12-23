@@ -433,6 +433,38 @@ class PersonPageTest(SmallTreeMixin, TestCase):
     def test_tree_page_has_no_admin_button(self):
         self.assertNotContains(self.client.get("/"), "/admin/")
 
+    def test_about_starts_as_read_view_and_edit_opens_form(self):
+        from .models import PersonName
+        Event.objects.filter(person=self.lukas, kind="BIRT").update(place=Place.objects.create(tree=self.tree, name="Brno"))
+        PersonName.objects.create(person=self.lukas, kind="translit", given_name="Lukas")
+        page = self.client.get(self.url(self.lukas))
+        self.assertContains(page, 'data-mode="view"')
+        self.assertContains(page, "6 января 2007")                  # дата словами в виде для чтения
+        self.assertContains(page, '<span class="place">Brno</span>')
+        self.assertContains(page, "Другое написание / транслитерация")
+        self.assertContains(page, "?edit=1")                          # кнопка «Изменить» (без JS — ссылка)
+        self.assertContains(page, 'value="06.01.2007"')               # форма тоже на странице, но скрыта
+        self.assertContains(self.client.get(self.url(self.lukas) + "?edit=1"), 'data-mode="edit"')
+
+    def test_empty_person_read_view_invites_to_edit(self):
+        empty = self.person()
+        page = self.client.get(self.url(empty))
+        self.assertTrue(page.context["about_view"]["empty"])
+        self.assertContains(page, "Сведений пока нет")
+
+    def test_after_save_read_view_after_error_form(self):
+        r = self.save(self.lukas, fetch=True, given_name="Мариан")
+        self.assertIn('data-mode="view"', r.json()["about"])
+        self.assertIn("<dd>Мариан</dd>", r.json()["about"])
+        r = self.save(self.lukas, fetch=True, **{"events-TOTAL_FORMS": "1", "events-0-date": "1990"})
+        self.assertIn('data-mode="edit"', r.json()["about"])
+        self.assertIn("<dd>Мариан</dd>", r.json()["about"])            # в виде для чтения — сохранённое
+
+    def test_material_dialog_offers_camera_on_touch_devices(self):
+        page = self.client.get(self.url(self.lukas))
+        self.assertContains(page, 'capture="environment"', count=2)   # источники и воспоминания
+        self.assertContains(page, "Сфотографировать")
+
 
 def image_bytes(fmt="JPEG", size=(1600, 1200), mode="RGB", color=(120, 90, 60)) -> bytes:
     """Настоящее маленькое изображение для тестов загрузки (вымышленное, однотонное)."""

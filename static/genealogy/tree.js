@@ -122,18 +122,37 @@ function apply() {
   ruler.replaceChildren();
   if (!data) return;            // окно изменило размер, пока древо ещё грузится
   const H = data.card.h;
-  for (const r of data.rows) {
-    const y = view.y + (r.y + H / 2) * view.k;
-    if (y < 50 || y > innerHeight - 10) continue;
-    ruler.append(h("span", { style: `top:${y}px`, title: interpolate(gettext("Поколение %(n)s"), { n: r.gen }, true) }, String(r.gen)));
+  const rows = data.rows
+    .map((r) => ({ gen: r.gen, y: view.y + (r.y + H / 2) * view.k }))
+    .filter((r) => r.y >= 50 && r.y <= innerHeight - 10)
+    .sort((a, b) => a.y - b.y);                    // сверху вниз: старшие → младшие
+  for (const r of rulerLabels(rows)) {
+    ruler.append(h("span", { style: `top:${r.y}px`, title: interpolate(gettext("Поколение %(n)s"), { n: r.gen }, true) }, String(r.gen)));
   }
+}
+
+// Номера поколений не налезают друг на друга: если ряды на экране теснее RULER_GAP, остаются
+// нижний и верхний и равномерно — промежуточные (например, 1 – 4 – 7 – 10).
+const RULER_GAP = 24;
+function rulerLabels(rows) {
+  if (rows.length < 3) return rows;
+  const spacing = (rows[rows.length - 1].y - rows[0].y) / (rows.length - 1);
+  if (spacing >= RULER_GAP) return rows;
+  const step = Math.ceil(RULER_GAP / spacing);
+  const last = rows.length - 1;
+  const shown = rows.filter((_r, i) => (last - i) % step === 0);   // считаем от нижнего ряда
+  if (shown[0] !== rows[0]) {                                        // верхний — всегда
+    if (shown[0].y - rows[0].y < RULER_GAP) shown.shift();
+    shown.unshift(rows[0]);
+  }
+  return shown;
 }
 
 let zoomAnchor = null;      // точка экрана, вокруг которой масштабировали в последний раз
 let zoomSettleTimer = 0;
 function zoomAt(factor, sx, sy) {
   if (!data) return;
-  cancelAnimationFrame(settleFrame);
+  stopMotion();
   const kmin = minScale();
   let k = Math.min(3, view.k * factor);
   // Меньше предела — с сопротивлением (не дальше ¾ предела), после остановки пружинит обратно.
@@ -152,9 +171,20 @@ function zoomAt(factor, sx, sy) {
 // и его нельзя уменьшить так, чтобы оно стало меньше половины окна. За этими границами
 // древо тянется с сопротивлением, а после отпускания мягко возвращается.
 const HEADER = 64;
-// Ширина видимой части: на телефоне панель закрывает всё — тогда считаем по окну.
-const areaWidth = () => (visibleWidth() < 200 ? innerWidth : visibleWidth());
-const areaHeight = () => innerHeight - HEADER;
+// Телефон: карточка человека — шторка снизу, а не панель справа.
+const sheetMode = () => matchMedia("(max-width: 760px)").matches;
+const peekHeight = () => Math.round(innerHeight * 0.45);
+// Видимая часть древа: справа может быть панель (ПК), снизу — шторка (телефон).
+function area() {
+  const open = !panel.hidden;
+  let w = innerWidth, bottom = innerHeight;
+  if (open && !sheetMode()) w = innerWidth - panel.offsetWidth;
+  if (open && sheetMode() && sheet === "peek") bottom = innerHeight - peekHeight();
+  return { w: Math.max(w, 200), top: HEADER, bottom: Math.max(bottom, HEADER + 120) };
+}
+const areaWidth = () => area().w;
+const areaHeight = () => area().bottom - HEADER;
+const areaCenter = () => ({ x: area().w / 2, y: (area().top + area().bottom) / 2 });
 
 // Наименьший масштаб: древо не меньше половины окна по ширине или по высоте.
 function minScale() {
@@ -164,7 +194,7 @@ function minScale() {
 function limits(k = view.k) {
   const w = data.width * k, hgt = data.height * k;
   const mx = Math.min(w, areaWidth() * 0.5), my = Math.min(hgt, areaHeight() * 0.5);
-  return { xmin: mx - w, xmax: areaWidth() - mx, ymin: HEADER + my - hgt, ymax: innerHeight - my };
+  return { xmin: mx - w, xmax: areaWidth() - mx, ymin: HEADER + my - hgt, ymax: area().bottom - my };
 }
 const RUBBER = 140;
 function rubber(value, min, max) {
@@ -177,7 +207,7 @@ function settle() {
   if (!data) return;
   // Сначала масштаб — не меньше предела, вокруг той же точки экрана; потом сдвиг — в границы.
   const k = Math.max(view.k, minScale());
-  const a = zoomAnchor || { x: areaWidth() / 2, y: innerHeight / 2 };
+  const a = zoomAnchor || areaCenter();
   let x = a.x - (a.x - view.x) * (k / view.k);
   let y = a.y - (a.y - view.y) * (k / view.k);
   const { xmin, xmax, ymin, ymax } = limits(k);
@@ -200,25 +230,34 @@ function settle() {
   settleFrame = requestAnimationFrame(step);
 }
 
+// Ширина шапки над древом (на телефоне шторка шапку не закрывает).
 function visibleWidth() {
+  if (sheetMode()) return innerWidth;
   return innerWidth - (document.body.classList.contains("panel-open") ? panel.offsetWidth : 0);
 }
 
-function fitAll() {
+let centerFrame = 0;
+function stopMotion() {
   cancelAnimationFrame(settleFrame);
+  cancelAnimationFrame(centerFrame);
   clearTimeout(zoomSettleTimer);
-  const pad = 60;
-  const k = Math.min((visibleWidth() - pad * 2) / data.width, (innerHeight - 140) / data.height, 1.2);
-  view = { k, x: (visibleWidth() - data.width * k) / 2, y: 80 + (innerHeight - 120 - data.height * k) / 2 };
+}
+
+function fitAll() {
+  stopMotion();
+  const pad = sheetMode() ? 16 : 60;
+  const { w, top, bottom } = area();
+  const k = Math.min((w - pad * 2) / data.width, (bottom - top - 40) / data.height, 1.2);
+  view = { k, x: (w - data.width * k) / 2, y: top + (bottom - top - data.height * k) / 2 };
   apply();
 }
 
 function centerOn(id, k = Math.max(view.k, 0.9)) {
   const b = boxes.get(id);
   if (!b) return;
-  cancelAnimationFrame(settleFrame);
-  clearTimeout(zoomSettleTimer);
-  const target = { k, x: visibleWidth() / 2 - b.x * k, y: innerHeight / 2 - (b.y + data.card.h / 2) * k };
+  stopMotion();
+  const c = areaCenter();
+  const target = { k, x: c.x - b.x * k, y: c.y - (b.y + data.card.h / 2) * k };
   const start = { ...view };
   const t0 = performance.now();
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -228,22 +267,53 @@ function centerOn(id, k = Math.max(view.k, 0.9)) {
     view = { x: start.x + (target.x - start.x) * e, y: start.y + (target.y - start.y) * e,
              k: start.k + (target.k - start.k) * e };
     apply();
-    if (t < 1) requestAnimationFrame(step);
+    if (t < 1) centerFrame = requestAnimationFrame(step);
   };
-  requestAnimationFrame(step);
+  centerFrame = requestAnimationFrame(step);
 }
 
+// ---------- мышь и пальцы ----------
+// Один палец или мышь — сдвиг; два пальца — масштаб вокруг точки между ними;
+// двойное касание — приблизить. Короткое нажатие — выбрать карточку или закрыть её на пустом месте.
+const touches = new Map();     // pointerId → {x, y}
+let pinch = null;
+let lastTap = null;
 let drag = null;
+const pair = () => [...touches.values()].slice(0, 2);
+const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const middle = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 svg.addEventListener("pointerdown", (e) => {
   closeAddMenu();
-  cancelAnimationFrame(settleFrame);
-  clearTimeout(zoomSettleTimer);
+  stopMotion();
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  try { svg.setPointerCapture(e.pointerId); } catch { /* указатель уже отпущен — не страшно */ }
+  if (touches.size === 2 && data) {
+    const [a, b] = pair();
+    pinch = { d0: Math.max(distance(a, b), 1), m0: middle(a, b), v0: { ...view } };
+    drag = null;
+    svg.classList.add("dragging");
+    return;
+  }
+  if (touches.size > 2) return;
   // Палец дрожит сильнее мыши: касание считается нажатием, только если сдвиг меньше 10 px.
   drag = { sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y, moved: false, t0: performance.now(),
            slop: e.pointerType === "touch" ? 10 : 4 };
-  svg.setPointerCapture(e.pointerId);
 });
 svg.addEventListener("pointermove", (e) => {
+  if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinch && touches.size >= 2) {
+    const [a, b] = pair();
+    const m = middle(a, b);
+    const kmin = minScale();
+    let k = Math.min(3, pinch.v0.k * distance(a, b) / pinch.d0);
+    if (k < kmin) k = kmin * (0.75 + 0.25 * Math.max(0, k / kmin));   // меньше предела — с сопротивлением
+    // Точка древа, что была между пальцами, остаётся между ними.
+    const wx = (pinch.m0.x - pinch.v0.x) / pinch.v0.k, wy = (pinch.m0.y - pinch.v0.y) / pinch.v0.k;
+    view = { k, x: m.x - wx * k, y: m.y - wy * k };
+    zoomAnchor = m;
+    apply();
+    return;
+  }
   if (!drag || !data) return;
   const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
   if (!drag.moved && Math.hypot(dx, dy) < drag.slop) return;
@@ -254,13 +324,36 @@ svg.addEventListener("pointermove", (e) => {
   view.y = rubber(drag.vy + dy, ymin, ymax);
   apply();
 });
-svg.addEventListener("pointercancel", () => { drag = null; svg.classList.remove("dragging"); settle(); });
-svg.addEventListener("pointerup", (e) => {
-  const wasClick = drag && !drag.moved;
+svg.addEventListener("pointercancel", (e) => endPointer(e, true));
+svg.addEventListener("pointerup", (e) => endPointer(e, false));
+function endPointer(e, cancelled) {
+  touches.delete(e.pointerId);
+  if (pinch) {
+    if (touches.size < 2) {
+      pinch = null;
+      // Оставшийся палец продолжает сдвигать с того места, где он сейчас, без рывка;
+      // границы восстановятся, когда отпустят и его.
+      const rest = [...touches.values()][0];
+      drag = rest ? { sx: rest.x, sy: rest.y, vx: view.x, vy: view.y, moved: true, t0: 0, slop: 10 } : null;
+      if (!rest) { svg.classList.remove("dragging"); settle(); }
+    }
+    return;
+  }
+  const wasClick = !cancelled && drag && !drag.moved;
   const quick = drag && performance.now() - drag.t0 < 500;
   drag = null;
   svg.classList.remove("dragging");
   if (!wasClick) { settle(); return; }
+  // Двойное касание пальцем — приблизить это место.
+  if (e.pointerType === "touch") {
+    const now = performance.now();
+    if (lastTap && now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) {
+      lastTap = null;
+      zoomAt(2, e.clientX, e.clientY);
+      return;
+    }
+    lastTap = { t: now, x: e.clientX, y: e.clientY };
+  }
   const target = document.elementFromPoint(e.clientX, e.clientY);
   const plus = target?.closest(".card-plus");
   if (plus) { openAddMenu(plus.closest(".card").dataset.id, plus); return; }
@@ -269,7 +362,7 @@ svg.addEventListener("pointerup", (e) => {
   // Короткое нажатие на пустое место — закрыть карточку и снять акцент. Но не форму «+»:
   // там может быть уже введённый текст.
   if (quick && selected && !panelBody.querySelector(".add-form")) closePanel();
-});
+}
 svg.addEventListener("wheel", (e) => {
   e.preventDefault();
   closeAddMenu();
@@ -288,16 +381,17 @@ svg.addEventListener("keydown", (e) => {
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !addMenu.hidden) { closeAddMenu({ focusBack: true }); return; }
   if (e.target.matches("input, select, textarea")) return;
-  if (e.key === "+" || e.key === "=") zoomAt(1.25, visibleWidth() / 2, innerHeight / 2);
-  if (e.key === "-") zoomAt(0.8, visibleWidth() / 2, innerHeight / 2);
+  if (e.key === "+" || e.key === "=") zoomAt(1.25, areaCenter().x, areaCenter().y);
+  if (e.key === "-") zoomAt(0.8, areaCenter().x, areaCenter().y);
   if (e.key === "0") fitAll();
   if (e.key === "Escape") closePanel();
 });
-$("zoom-in").onclick = () => zoomAt(1.25, visibleWidth() / 2, innerHeight / 2);
-$("zoom-out").onclick = () => zoomAt(0.8, visibleWidth() / 2, innerHeight / 2);
+$("zoom-in").onclick = () => zoomAt(1.25, areaCenter().x, areaCenter().y);
+$("zoom-out").onclick = () => zoomAt(0.8, areaCenter().x, areaCenter().y);
 $("fit").onclick = fitAll;
 $("to-root").onclick = () => data?.root && select(data.root);
 addEventListener("resize", () => {
+  panel.style.setProperty("--peek", `${peekHeight()}px`);
   apply();
   updateSearchMode();
   clearTimeout(zoomSettleTimer);
@@ -354,7 +448,7 @@ async function select(id, { center = true } = {}) {
   selected = id;
   const ticket = ++panelTicket;
   highlight(id);
-  history.replaceState(null, "", "#" + data.people[id].code);
+  rememberInHistory(id);
   openPanel();
   if (center) centerOn(id);
   showPanelSkeleton(id);
@@ -385,21 +479,103 @@ function showPanelSkeleton(id) {
       h("span", { class: "sk-title" }), bars(4), h("span", { class: "sk-title" }), bars(5), h("span", { class: "sk-title" }), bars(3)));
 }
 
+// Открытая карточка — отдельный шаг в истории браузера: кнопка «Назад» (на телефоне — главная
+// кнопка «закрыть») закрывает карточку, а не уходит с сайта. Переход между людьми шаг не добавляет.
+function rememberInHistory(id) {
+  const url = `${location.pathname}${location.search}#${data.people[id].code}`;
+  if (history.state?.panel) history.replaceState({ panel: true }, "", url);
+  else history.pushState({ panel: true }, "", url);
+}
+addEventListener("popstate", () => {
+  if (history.state?.panel || panel.hidden) return;
+  if (addFormDirty() && !confirm(gettext("Отменить несохранённые изменения?"))) {
+    history.pushState({ panel: true }, "", `${location.pathname}${location.search}#${data.people[selected].code}`);
+    return;
+  }
+  closePanel({ viaHistory: true });
+});
+// В форме «+» уже что-то введено (кроме выбора по умолчанию)?
+function addFormDirty() {
+  const form = panelBody.querySelector(".add-form");
+  if (!form) return false;
+  return [...form.querySelectorAll("input[type=text], input:not([type]), input[name]")].some(
+    (i) => (i.type === "checkbox" ? i.checked : i.type !== "radio" && i.value.trim() !== ""));
+}
+
 function openPanel() {
+  if (panel.hidden && sheetMode()) setSheet("peek");
   panel.hidden = false;
   document.body.classList.add("panel-open");
   updateSearchMode();
 }
-function closePanel() {
+function closePanel({ viaHistory = false } = {}) {
+  const wasOpen = !panel.hidden;
   panel.hidden = true;
   panel.removeAttribute("aria-busy");
   document.body.classList.remove("panel-open");
   updateSearchMode();
   selected = null;
   highlight(null);
-  history.replaceState(null, "", location.pathname);
+  if (viaHistory) return;
+  if (wasOpen && history.state?.panel) history.back();          // убрать свой шаг из истории
+  else history.replaceState(null, "", location.pathname + location.search);
 }
-$("panel-close").onclick = closePanel;
+$("panel-close").onclick = () => closePanel();
+
+// ---------- шторка на телефоне ----------
+// Сначала карточка занимает нижнюю часть экрана (древо с родными видно над ней), потянуть
+// вверх — на весь экран, вниз — свернуть или закрыть. Нажатие на ручку переключает.
+let sheet = "peek";
+const sheetHandle = $("sheet-handle");
+function setSheet(state) {
+  sheet = state;
+  panel.dataset.sheet = state;
+  panel.style.setProperty("--peek", `${peekHeight()}px`);     // та же высота, что в area()
+  sheetHandle.setAttribute("aria-expanded", String(state === "full"));
+  sheetHandle.setAttribute("aria-label", state === "full" ? gettext("Свернуть карточку") : gettext("Развернуть карточку"));
+}
+setSheet("peek");
+let sheetDrag = null;
+let sheetDragged = false;     // после перетаскивания «щелчок» по ручке не переключает
+sheetHandle.addEventListener("click", () => {
+  if (sheetDragged) { sheetDragged = false; return; }
+  if (sheetMode()) setSheet(sheet === "full" ? "peek" : "full");
+});
+sheetHandle.addEventListener("pointerdown", (e) => {
+  if (!sheetMode()) return;
+  const offset = sheet === "full" ? 0 : panel.offsetHeight - peekHeight();
+  sheetDrag = { y0: e.clientY, t0: performance.now(), offset, moved: false };
+  sheetHandle.setPointerCapture(e.pointerId);
+  panel.classList.add("sheet-dragging");
+});
+sheetHandle.addEventListener("pointermove", (e) => {
+  if (!sheetDrag) return;
+  const dy = e.clientY - sheetDrag.y0;
+  if (Math.abs(dy) > 6) sheetDrag.moved = true;
+  const y = Math.min(Math.max(sheetDrag.offset + dy, 0), panel.offsetHeight);
+  panel.style.transform = `translateY(${y}px)`;
+});
+function endSheetDrag(e, cancelled = false) {
+  if (!sheetDrag) return;
+  const dy = e.clientY - sheetDrag.y0;
+  const speed = dy / Math.max(performance.now() - sheetDrag.t0, 1);    // px/мс, вниз — плюс
+  const y = sheetDrag.offset + dy;
+  const peekY = panel.offsetHeight - peekHeight();
+  const moved = sheetDrag.moved;
+  sheetDrag = null;
+  panel.classList.remove("sheet-dragging");
+  panel.style.transform = "";
+  sheetDragged = moved;
+  if (cancelled || !moved) return;            // простое нажатие переключит обработчик click
+  if ((speed > 0.6 || y > peekY + peekHeight() * 0.35) && (sheet === "peek" || y > peekY)) {
+    if (panelBody.querySelector(".add-form")) setSheet("peek");     // форму с текстом не закрываем
+    else closePanel();
+  } else if (speed > 0.6 && sheet === "full") setSheet("peek");     // резкий бросок вниз — свернуть
+  else if (speed < -0.6 || y < peekY / 2) setSheet("full");
+  else setSheet("peek");
+}
+sheetHandle.addEventListener("pointerup", (e) => endSheetDrag(e));
+sheetHandle.addEventListener("pointercancel", (e) => endSheetDrag(e, true));
 
 // ---------- панель человека ----------
 function personRow(p) {
@@ -432,7 +608,7 @@ function renderPanel(p) {
         h("p", { class: "p-meta" }, [p.code, p.years, p.sex_label].filter(Boolean).join(" · ")))),
     // Правка и удаление — только на отдельной странице человека (защита от случайных изменений).
     h("div", { class: "p-actions" },
-      h("a", { href: p.details_url }, gettext("Изменить")),
+      h("a", { href: `${p.details_url}?edit=1` }, gettext("Изменить")),
       h("button", { type: "button", class: "p-add", "aria-haspopup": "menu",
         onclick: (e) => openAddMenu(String(p.id), e.currentTarget) }, gettext("Добавить родственника"))),
     section(gettext("Ключевые сведения"), h("dl", { class: "facts" }, p.key.flatMap((e) => [
@@ -552,8 +728,10 @@ function showAddForm(id, relation) {
   selected = id;
   panelTicket++;
   panel.removeAttribute("aria-busy");
+  rememberInHistory(id);                    // «Назад» закрывает форму, а не уходит с сайта
   highlight(id);
   openPanel();
+  if (sheetMode()) setSheet("full");        // форма с клавиатурой — на весь экран
   const person = data.people[id];
   const places = [...new Set(Object.values(data.people).map((p) => p.birth_place).filter(Boolean))].sort();
   const error = h("p", { class: "f-error", role: "alert", hidden: true });
@@ -733,6 +911,7 @@ function show(text, body) {
 function firstView() {
   const fromHash = Object.entries(data.people).find(([, p]) => "#" + p.code === location.hash);
   if (fromHash) {
+    if (!history.state?.panel) history.replaceState(null, "", location.pathname + location.search);
     openPanel();
     fitAll();
     select(fromHash[0]);

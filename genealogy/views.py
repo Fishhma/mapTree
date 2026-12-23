@@ -9,6 +9,7 @@ from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
 from django.urls import reverse
+from django.utils.text import capfirst
 from django.utils.translation import get_language
 from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
@@ -23,7 +24,7 @@ from tree_engine.render_svg import render as render_svg
 from .bridge import build_tree, cached_layout, root_id, tree_payload
 from .editing import (EditError, add_material, add_relative, delete_material, delete_person, deletion_summary,
                       error_text, save_key_events)
-from .forms import DATE_HINT, person_forms
+from .forms import DATE_HINT, KEY_KINDS, person_forms
 from .models import Event, FamilyTree, Person, Place, Source
 from .onboarding import needs_start
 from .storage import tree_folder
@@ -171,7 +172,32 @@ def add_relative_api(request, pk):
     return JsonResponse({"id": str(new.pk), "code": new.code}, status=201)
 
 
-def _person_context(person, forms_, notice="", notice_kind="info", delete_error=""):
+def about_view(person: Person) -> dict:
+    """Вкладка «О человеке» для чтения: только заполненное, даты словами на языке интерфейса.
+
+    Берётся из базы, а не из формы: если в форме ошибки, здесь — то, что сохранено.
+    """
+    events = list(person.events.select_related("place"))
+    label = lambda name: capfirst(Person._meta.get_field(name).verbose_name)   # noqa: E731
+    main = [(label(name), getattr(person, name))
+            for name in ("given_name", "patronymic", "birth_surname") if getattr(person, name)]
+    if person.sex != Person.Sex.UNKNOWN:
+        main.append((label("sex"), person.get_sex_display()))
+    key = []
+    for kind in KEY_KINDS:                    # как в форме: первое событие каждого вида
+        e = next((e for e in events if e.kind == kind), None)
+        if e and (e.date or e.place):
+            key.append(_event(e))
+    other = [_event(e) for e in events if e.kind not in (*KEY_KINDS, "MARR", "DIV")]
+    names = [{"kind": n.get_kind_display(), "name": str(n), "note": n.note,
+              "date": FuzzyDate(n.date).display(get_language()) if n.date else ""}
+             for n in person.names.all()]
+    return {"main": main, "is_living": person.is_living, "key": key, "other": other,
+            "names": names, "notes": person.notes,
+            "empty": not (main or person.is_living or key or other or names or person.notes)}
+
+
+def _person_context(person, forms_, notice="", notice_kind="info", delete_error="", editing=False):
     pf = person.parent_family
     families = []
     for fam in person.families.select_related("partner1", "partner2"):
@@ -179,6 +205,9 @@ def _person_context(person, forms_, notice="", notice_kind="info", delete_error=
         families.append({"spouse": spouse, "children": list(fam.children.all())})
     return {
         "person": person, **forms_,
+        # Сначала просмотр; форма — по кнопке «Изменить» (?edit=1 без JS) и после неудачного сохранения.
+        "about_mode": "edit" if editing or notice_kind == "error" else "view",
+        "about_view": about_view(person),
         "years": _brief(person)["years"],
         "timeline": timeline(person),
         "parents": pf.partners if pf else [],
@@ -318,7 +347,8 @@ def person_page(request, code):
             forms_, notice, notice_kind = bound, _("Проверьте выделенные поля."), "error"
             person.refresh_from_db()     # формы уже поменяли объект в памяти, но в базе — прежнее
 
-    context = _person_context(person, forms_, notice, notice_kind, delete_error)
+    context = _person_context(person, forms_, notice, notice_kind, delete_error,
+                              editing=request.method == "GET" and request.GET.get("edit") == "1")
     if is_fetch:
         return JsonResponse({
             "status": notice_kind,

@@ -23,6 +23,7 @@ a { color: var(--ink); }
 .auth-card input[type=text], .auth-card input[type=password] {
   font: inherit; padding: 8px 10px; border: 1px solid var(--hairline); border-radius: 4px; background: #fff; }
 .auth-card input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
+@media (max-width: 760px) { .auth-card input, .auth-card select { font-size: 16px; } }
 .auth-card button { margin-top: 18px; padding: 9px 14px; font: 700 15px var(--sans); color: #fff;
                     background: var(--ink); border: 0; border-radius: 4px; cursor: pointer; }
 .auth-card button:hover { background: #2f444d; }
@@ -40,6 +41,10 @@ a { color: var(--ink); }
 .logout-button { padding: 6px 14px; border: 1px solid var(--hairline); border-radius: 6px; background: var(--surface);
                  font: inherit; color: var(--ink); cursor: pointer; }
 .logout-button:hover { border-color: var(--ink); }
+.button-link { display: inline-block; padding: 7px 14px; border: 1px solid var(--hairline); border-radius: 6px;
+  background: var(--surface); color: var(--ink); text-decoration: none; }
+.button-link:hover { border-color: var(--ink); }
+.button-link:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 .logout-button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 .account h1 { margin: 22px 0 4px; font: 700 28px/1.2 var(--serif); }
 .account > .hint { margin: 0 0 6px; }

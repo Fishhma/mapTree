@@ -1,12 +1,72 @@
 {% load i18n %}{% if notice %}<p class="notice {{ notice_kind }}" role="status" tabindex="-1">{{ notice }}</p>{% endif %}
 {% for m in messages %}<p class="notice {{ m.tags }}" role="status">{{ m }}</p>{% endfor %}
 
-<div class="about">
+<div class="about" data-mode="{{ about_mode }}">
   <div class="about-main">
-    <form method="post" class="edit" novalidate>
+    {# Вид для чтения. «Изменить» без JS — ссылка ?edit=1, с JS — переключение без перезагрузки. #}
+    <div class="about-view">
+      <div class="view-bar">
+        <a class="button primary" href="{% url 'person-page' person.code %}?edit=1" data-edit-start aria-controls="about-edit">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          {% translate "Изменить" %}</a>
+      </div>
+      {% with v=about_view %}
+      {% if v.empty %}
+        <section class="card"><p class="empty">{% translate "Сведений пока нет. Нажмите «Изменить», чтобы их добавить." %}</p></section>
+      {% endif %}
+      {% if v.main or v.is_living %}
+        <section class="card">
+          <h2>{% translate "Основное" %}</h2>
+          <dl class="facts">
+            {% for label, value in v.main %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}
+          </dl>
+          {% if v.is_living %}<p class="living">{% translate "Жив(а)" %}</p>{% endif %}
+        </section>
+      {% endif %}
+      {% if v.key %}
+        <section class="card">
+          <h2>{% translate "Ключевые сведения" %}</h2>
+          <dl class="facts">
+            {% for e in v.key %}<div><dt>{{ e.label }}</dt><dd>{{ e.date }}{% if e.place %}<span class="place">{{ e.place }}</span>{% endif %}</dd></div>{% endfor %}
+          </dl>
+        </section>
+      {% endif %}
+      {% if v.other %}
+        <section class="card">
+          <h2>{% translate "События и факты" %}</h2>
+          <ul class="read-list">
+            {% for e in v.other %}
+              <li><strong>{{ e.label }}</strong>{% if e.value %}: {{ e.value }}{% endif %}
+                {% if e.date or e.place %}<span class="sub">{{ e.date }}{% if e.date and e.place %} · {% endif %}{{ e.place }}</span>{% endif %}
+                {% if e.description %}<span class="sub">{{ e.description }}</span>{% endif %}</li>
+            {% endfor %}
+          </ul>
+        </section>
+      {% endif %}
+      {% if v.names %}
+        <section class="card">
+          <h2>{% translate "Варианты имени" %}</h2>
+          <ul class="read-list">
+            {% for n in v.names %}
+              <li><strong>{{ n.name|default:"?" }}</strong>
+                <span class="sub">{{ n.kind }}{% if n.date %} · {{ n.date }}{% endif %}{% if n.note %} · {{ n.note }}{% endif %}</span></li>
+            {% endfor %}
+          </ul>
+        </section>
+      {% endif %}
+      {% if v.notes %}
+        <section class="card">
+          <h2>{% translate "Жизнеописание" %}</h2>
+          <div class="bio">{{ v.notes|linebreaks }}</div>
+        </section>
+      {% endif %}
+      {% endwith %}
+    </div>
+
+    <form method="post" class="edit" id="about-edit" novalidate>
       {% csrf_token %}
       <section class="card">
-        <h2>{% translate "Основное" %}</h2>
+        <h2 id="edit-title" tabindex="-1">{% translate "Основное" %}</h2>
         <div class="grid">
           {% for field in form %}{% if field.name != "notes" and field.name != "is_living" %}
             <label class="field">
@@ -51,8 +111,10 @@
         <label class="field wide">{{ form.notes }}{{ form.notes.errors }}</label>
       </section>
 
-      <div class="actions">
+      {# На узком экране кнопки прилипают к низу экрана, чтобы не листать длинную форму. #}
+      <div class="actions edit-actions">
         <button type="submit" class="primary">{% translate "Сохранить" %}</button>
+        <a class="button" href="{% url 'person-page' person.code %}" data-edit-cancel>{% translate "Отмена" %}</a>
         <span class="hint">{% translate "Все поля необязательны." %}</span>
       </div>
     </form>

@@ -9,51 +9,60 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;\n"
 
-#: static/genealogy/person.js:41
+#: static/genealogy/person.js:76
+#: static/genealogy/tree.js:491
+msgid "Отменить несохранённые изменения?"
+msgstr "Zahodit neuložené změny?"
+
+#: static/genealogy/person.js:115
 msgid "Сервер не отвечает. Изменения не сохранены."
 msgstr "Server neodpovídá. Změny nebyly uloženy."
 
-#: static/genealogy/person.js:100
+#: static/genealogy/person.js:193
 msgid "%s МБ"
 msgstr "%s MB"
 
-#: static/genealogy/person.js:101
+#: static/genealogy/person.js:194
 msgid "%s КБ"
 msgstr "%s kB"
 
-#: static/genealogy/person.js:125
+#: static/genealogy/person.js:215
+msgid "Фото %s"
+msgstr "Foto %s"
+
+#: static/genealogy/person.js:223
 msgid "Можно добавить только один файл."
 msgstr "Lze přidat jen jeden soubor."
 
-#: static/genealogy/person.js:127
+#: static/genealogy/person.js:225
 msgid "Можно загрузить только изображение: JPG, PNG, GIF, WEBP, TIFF или BMP."
 msgstr "Lze nahrát jen obrázek: JPG, PNG, GIF, WEBP, TIFF nebo BMP."
 
-#: static/genealogy/person.js:179
+#: static/genealogy/person.js:287
 msgid "Сервер ответил ошибкой. Материал не добавлен."
 msgstr "Server vrátil chybu. Materiál nebyl přidán."
 
-#: static/genealogy/person.js:180
+#: static/genealogy/person.js:288
 msgid "Сервер не отвечает. Материал не добавлен."
 msgstr "Server neodpovídá. Materiál nebyl přidán."
 
-#: static/genealogy/person.js:190
+#: static/genealogy/person.js:298
 msgid "Выберите изображение."
 msgstr "Vyberte obrázek."
 
-#: static/genealogy/person.js:239
+#: static/genealogy/person.js:347
 msgid "Сервер не отвечает. Материал не удалён."
 msgstr "Server neodpovídá. Materiál nebyl smazán."
 
-#: static/genealogy/person.js:304
+#: static/genealogy/person.js:422
 msgid "Загрузка оригинала…"
 msgstr "Načítání originálu…"
 
-#: static/genealogy/person.js:310
+#: static/genealogy/person.js:428
 msgid "%s × %s пикс."
 msgstr "%s × %s px"
 
-#: static/genealogy/person.js:312
+#: static/genealogy/person.js:430
 msgid "Оригинал не загрузился."
 msgstr "Originál se nepodařilo načíst."
 
@@ -121,246 +130,254 @@ msgstr[0] "%(n)s generace"
 msgstr[1] "%(n)s generace"
 msgstr[2] "%(n)s generací"
 
-#: static/genealogy/tree.js:128
+#: static/genealogy/tree.js:130
 msgid "Поколение %(n)s"
 msgstr "Generace %(n)s"
 
-#: static/genealogy/tree.js:330
+#: static/genealogy/tree.js:462
 msgid "Не удалось загрузить карточку."
 msgstr "Kartu se nepodařilo načíst."
 
-#: static/genealogy/tree.js:332
-#: static/genealogy/tree.js:759
+#: static/genealogy/tree.js:464
+#: static/genealogy/tree.js:976
 msgid "Повторить"
 msgstr "Zkusit znovu"
 
-#: static/genealogy/tree.js:346
+#: static/genealogy/tree.js:478
 msgid "Загрузка…"
 msgstr "Načítání…"
 
-#: static/genealogy/tree.js:397
+#: static/genealogy/tree.js:535
+msgid "Свернуть карточку"
+msgstr "Sbalit kartu"
+
+#: static/genealogy/tree.js:535
+msgid "Развернуть карточку"
+msgstr "Rozbalit kartu"
+
+#: static/genealogy/tree.js:611
 msgid "Изменить"
 msgstr "Upravit"
 
-#: static/genealogy/tree.js:399
+#: static/genealogy/tree.js:613
 msgid "Добавить родственника"
 msgstr "Přidat příbuzného"
 
-#: static/genealogy/tree.js:400
+#: static/genealogy/tree.js:614
 msgid "Ключевые сведения"
 msgstr "Základní údaje"
 
-#: static/genealogy/tree.js:404
+#: static/genealogy/tree.js:618
 msgid "Семья"
 msgstr "Rodina"
 
-#: static/genealogy/tree.js:405
+#: static/genealogy/tree.js:619
 msgid "Родители"
 msgstr "Rodiče"
 
-#: static/genealogy/tree.js:406
+#: static/genealogy/tree.js:620
 msgid "Не указаны"
 msgstr "Neuvedeni"
 
-#: static/genealogy/tree.js:407
+#: static/genealogy/tree.js:621
 msgid "Браки и дети"
 msgstr "Manželství a děti"
 
-#: static/genealogy/tree.js:407
+#: static/genealogy/tree.js:621
 msgid "Супруг(а) и дети"
 msgstr "Manžel(ka) a děti"
 
-#: static/genealogy/tree.js:409
+#: static/genealogy/tree.js:623
 msgid "Партнёр неизвестен"
 msgstr "Partner neznámý"
 
-#: static/genealogy/tree.js:412
+#: static/genealogy/tree.js:626
 msgid "Нет"
 msgstr "Žádné"
 
-#: static/genealogy/tree.js:413
+#: static/genealogy/tree.js:627
 msgid "Братья и сёстры"
 msgstr "Sourozenci"
 
-#: static/genealogy/tree.js:414
+#: static/genealogy/tree.js:628
 msgid "События"
 msgstr "Události"
 
-#: static/genealogy/tree.js:414
-#: static/genealogy/tree.js:415
-#: static/genealogy/tree.js:419
-#: static/genealogy/tree.js:426
+#: static/genealogy/tree.js:628
+#: static/genealogy/tree.js:629
+#: static/genealogy/tree.js:633
+#: static/genealogy/tree.js:640
 msgid "Пока нет"
 msgstr "Zatím nic"
 
-#: static/genealogy/tree.js:415
+#: static/genealogy/tree.js:629
 msgid "Факты"
 msgstr "Údaje"
 
-#: static/genealogy/tree.js:416
+#: static/genealogy/tree.js:630
 msgid "Варианты имени"
 msgstr "Varianty jména"
 
-#: static/genealogy/tree.js:420
+#: static/genealogy/tree.js:634
 msgid "Источники (%(n)s)"
 msgstr "Prameny (%(n)s)"
 
-#: static/genealogy/tree.js:427
+#: static/genealogy/tree.js:641
 msgid "Жизнеописание"
 msgstr "Životopis"
 
-#: static/genealogy/tree.js:434
+#: static/genealogy/tree.js:648
 msgid "Добавить ребёнка"
 msgstr "Přidat dítě"
 
-#: static/genealogy/tree.js:434
+#: static/genealogy/tree.js:648
 msgid "Новый ребёнок"
 msgstr "Nové dítě"
 
-#: static/genealogy/tree.js:435
+#: static/genealogy/tree.js:649
 msgid "Добавить супруга(у)"
 msgstr "Přidat manžela/manželku"
 
-#: static/genealogy/tree.js:435
+#: static/genealogy/tree.js:649
 msgid "Новый супруг(а)"
 msgstr "Nový manžel / nová manželka"
 
-#: static/genealogy/tree.js:436
+#: static/genealogy/tree.js:650
 msgid "Добавить родителя"
 msgstr "Přidat rodiče"
 
-#: static/genealogy/tree.js:436
+#: static/genealogy/tree.js:650
 msgid "Новый родитель"
 msgstr "Nový rodič"
 
-#: static/genealogy/tree.js:437
+#: static/genealogy/tree.js:651
 msgid "Добавить родного брата или сестру"
 msgstr "Přidat bratra nebo sestru"
 
-#: static/genealogy/tree.js:437
+#: static/genealogy/tree.js:651
 msgid "Новый брат или сестра"
 msgstr "Nový bratr nebo sestra"
 
-#: static/genealogy/tree.js:439
+#: static/genealogy/tree.js:653
 msgid "Второй родитель неизвестен"
 msgstr "Druhý rodič neznámý"
 
-#: static/genealogy/tree.js:505
+#: static/genealogy/tree.js:719
 msgid "%(names)s и ещё %(n)s"
 msgstr "%(names)s a ještě %(n)s"
 
-#: static/genealogy/tree.js:507
+#: static/genealogy/tree.js:721
 msgid "Второй родитель детей: %(names)s"
 msgstr "Druhý rodič dětí: %(names)s"
 
-#: static/genealogy/tree.js:509
+#: static/genealogy/tree.js:723
 msgid "Новый брак (без общих детей)"
 msgstr "Nové manželství (bez společných dětí)"
 
-#: static/genealogy/tree.js:522
+#: static/genealogy/tree.js:738
 msgid "Сохранить"
 msgstr "Uložit"
 
-#: static/genealogy/tree.js:526
+#: static/genealogy/tree.js:742
 msgid "Второй родитель"
 msgstr "Druhý rodič"
 
-#: static/genealogy/tree.js:533
+#: static/genealogy/tree.js:749
 msgid "Кем приходится новый супруг(а)"
 msgstr "Kým je nový manžel / nová manželka"
 
-#: static/genealogy/tree.js:540
+#: static/genealogy/tree.js:756
 msgid "Имя"
 msgstr "Jméno"
 
-#: static/genealogy/tree.js:541
+#: static/genealogy/tree.js:757
 msgid "Отчество"
 msgstr "Otčestvo"
 
-#: static/genealogy/tree.js:542
+#: static/genealogy/tree.js:758
 msgid "Фамилия при рождении"
 msgstr "Rodné příjmení"
 
-#: static/genealogy/tree.js:543
+#: static/genealogy/tree.js:759
 msgid "Пол"
 msgstr "Pohlaví"
 
-#: static/genealogy/tree.js:544
+#: static/genealogy/tree.js:760
 msgid "Неизвестен"
 msgstr "Neznámé"
 
-#: static/genealogy/tree.js:544
+#: static/genealogy/tree.js:760
 msgid "Мужской"
 msgstr "Muž"
 
-#: static/genealogy/tree.js:545
+#: static/genealogy/tree.js:761
 msgid "Женский"
 msgstr "Žena"
 
-#: static/genealogy/tree.js:546
+#: static/genealogy/tree.js:762
 msgid "Дата рождения"
 msgstr "Datum narození"
 
-#: static/genealogy/tree.js:547
+#: static/genealogy/tree.js:763
 msgid "10.08.1962 · около 1850 · 1850/51"
 msgstr "10.08.1962 · kolem 1850 · 1850/51"
 
-#: static/genealogy/tree.js:548
+#: static/genealogy/tree.js:764
 msgid "Место рождения"
 msgstr "Místo narození"
 
-#: static/genealogy/tree.js:549
+#: static/genealogy/tree.js:765
 msgid "Жив(а)"
 msgstr "Žijící"
 
-#: static/genealogy/tree.js:551
+#: static/genealogy/tree.js:767
 msgid "Все поля необязательны."
 msgstr "Všechna pole jsou nepovinná."
 
-#: static/genealogy/tree.js:554
+#: static/genealogy/tree.js:770
 msgid "Отмена"
 msgstr "Zrušit"
 
-#: static/genealogy/tree.js:561
+#: static/genealogy/tree.js:777
 msgid "Выберите, кем приходится новый супруг(а)."
 msgstr "Vyberte, kým je nový manžel / nová manželka."
 
-#: static/genealogy/tree.js:579
+#: static/genealogy/tree.js:795
 msgid "Человек сохранён, но древо не обновилось. Обновите страницу."
 msgstr "Osoba byla uložena, ale rodokmen se neobnovil. Obnovte stránku."
 
-#: static/genealogy/tree.js:581
+#: static/genealogy/tree.js:797
 msgid "Сервер не отвечает."
 msgstr "Server neodpovídá."
 
-#: static/genealogy/tree.js:582
+#: static/genealogy/tree.js:798
 msgid "Не удалось сохранить."
 msgstr "Nepodařilo se uložit."
 
-#: static/genealogy/tree.js:592
+#: static/genealogy/tree.js:808
 msgid "для: %(name)s"
 msgstr "pro: %(name)s"
 
-#: static/genealogy/tree.js:627
+#: static/genealogy/tree.js:843
 msgid "Никого не найдено"
 msgstr "Nikdo nenalezen"
 
-#: static/genealogy/tree.js:688
+#: static/genealogy/tree.js:904
 msgid "Древо пока пустое."
 msgstr "Rodokmen je zatím prázdný."
 
-#: static/genealogy/tree.js:736
+#: static/genealogy/tree.js:953
 msgid "Не удалось загрузить древо. Проверьте, что сервер запущен."
 msgstr "Rodokmen se nepodařilo načíst. Zkontrolujte, že server běží."
 
-#: static/genealogy/tree.js:738
+#: static/genealogy/tree.js:955
 msgid "Показано сохранённое древо: свежее не загрузилось."
 msgstr "Zobrazen uložený rodokmen: aktuální verze se nenačetla."
 
-#: static/genealogy/tree.js:751
+#: static/genealogy/tree.js:968
 msgid "Ошибки в данных"
 msgstr "Chyby v datech"
 
-#: static/genealogy/tree.js:753
+#: static/genealogy/tree.js:970
 msgid "Скрыть"
 msgstr "Skrýt"

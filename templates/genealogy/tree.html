@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700&family=PT+Serif:wght@400;700&display=swap">
   <link rel="stylesheet" href="{% static 'genealogy/tree.css' %}">
+  {% include "genealogy/_app_head.html" %}
 </head>
 <body data-user="{{ request.user.pk }}">
   <main class="stage" id="stage">
@@ -33,7 +34,7 @@
       <button type="button" id="zoom-in" title="{% translate 'Приблизить' %} (+)">+</button>
       <button type="button" id="fit" title="{% translate 'Показать всё древо' %} (0)">{% translate "Всё древо" %}</button>
       <button type="button" id="to-root" title="{% translate 'Ко мне' %}">{% translate "Ко мне" %}</button>
-      <a class="button" href="{% url 'tree-svg' %}" title="{% translate 'Всё древо одним файлом для печати' %}">{% translate "SVG для печати" %}</a>
+      <a class="button print-link" href="{% url 'tree-svg' %}" title="{% translate 'Всё древо одним файлом для печати' %}">{% translate "SVG для печати" %}</a>
       {% include "genealogy/_avatar.html" %}
     </nav>
 
@@ -51,6 +52,7 @@
   </main>
 
   <aside class="panel" id="panel" aria-live="polite" hidden>
+    <button type="button" class="sheet-handle" id="sheet-handle" aria-controls="panel"></button>
     <button type="button" class="panel-close" id="panel-close" aria-label="{% translate 'Закрыть карточку' %}">×</button>
     <div id="panel-body"></div>
   </aside>

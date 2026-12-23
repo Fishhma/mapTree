@@ -75,6 +75,7 @@ button, .button, input { font: inherit; color: inherit; }
   pointer-events: none; background: linear-gradient(var(--paper) 72%, rgb(238 241 238 / 0)); }
 .bar, .controls { z-index: 2; }
 body.search-open .bar { z-index: 7; }        /* развёрнутый поиск — поверх кнопок */
+body.search-open .title { visibility: hidden; }   /* поле встаёт на место надписи, а не налезает на неё */
 .bar { position: absolute; top: 14px; left: 56px; display: flex; align-items: center; gap: 16px; }
 .title { margin: 0; font: 700 22px var(--serif); letter-spacing: .01em; }
 .search { position: relative; }
@@ -236,14 +237,38 @@ body.panel-open .stats { display: none; }
 .p-actions .primary:hover { background: #33454d; }
 .p-actions button:disabled { opacity: .6; cursor: progress; }
 
+.sheet-handle { display: none; }
 @media (max-width: 760px) {
   :root { --panel-w: 100vw; }
+  /* Карточка человека — шторка снизу: сначала нижняя часть экрана, потянуть — на весь экран. */
+  .panel { top: auto; left: 0; right: 0; width: 100%; height: calc(100vh - 12px); height: calc(100dvh - 12px);
+    padding-top: 34px;
+    border-left: 0; border-top: 1px solid var(--hairline); border-radius: 14px 14px 0 0;
+    box-shadow: 0 -8px 30px rgb(29 42 48 / .18); overscroll-behavior: contain;
+    transform: translateY(calc(100% - var(--peek, 45vh))); transition: transform .25s ease; }
+  .panel[data-sheet="full"] { transform: translateY(0); }
+  .panel[data-sheet="peek"] { overflow-y: hidden; }
+  .panel.sheet-dragging { transition: none; }
+  .sheet-handle { display: block; position: absolute; top: 0; left: 0; right: 48px; height: 30px; padding: 0;
+    border: 0; background: none; cursor: grab; touch-action: none; }
+  .sheet-handle::before { content: ""; position: absolute; left: calc(50% + 24px); top: 10px; width: 44px;
+    height: 5px; margin-left: -22px; border-radius: 3px; background: var(--hairline); }
+  .sheet-handle:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
+  .panel-close { top: 4px; }
+  /* Кнопки — одним рядом; «SVG для печати» на телефоне не нужен (он есть в «Аккаунте»). */
+  .controls .print-link { display: none; }
+  .controls { flex-wrap: nowrap; }
+  /* Шрифт полей не меньше 16 px: иначе iPhone приближает страницу при нажатии на поле. */
+  input, select, textarea { font-size: 16px; }
   .bar { left: 52px; right: 12px; flex-wrap: wrap; }
   .search input { width: 100%; }
   .stats { display: none; }
-  .controls { top: auto; bottom: 14px; right: 12px; left: 52px; flex-wrap: wrap; }
+  .controls { top: auto; bottom: 14px; right: 12px; left: 52px; }
   body.panel-open .controls { display: none; }
+  /* Шторка не закрывает шапку: поиск при открытой карточке — на всю ширину. */
+  body.panel-open .search.compact.open input { width: calc(100vw - 72px); }
 }
+@media (max-width: 760px) and (prefers-reduced-motion: reduce) { .panel { transition: none; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
 /* ---------- окно первого входа (древо пустое) ---------- */
