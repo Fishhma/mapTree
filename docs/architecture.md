@@ -294,7 +294,7 @@ media/trees/<id древа>/views/     копии для просмотра: JPE
   «Попытки входа» или команда `unlock_login`.
 - **Секреты** (`maptree/env.py`): `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`, `DATA_DIR`, `HTTPS` читаются из `.env`
   (вне git) и переменных окружения; если ключа нет, он создаётся и дописывается в `.env`.
-- **Docker** (`Dockerfile`): Gunicorn от UID 1000, база и `media/` — в подключённой папке `/data`
+- **Docker** (`Dockerfile`, `docker-compose.yml`): Gunicorn от UID 1000, база и `media/` — в подключённой папке `/data`
   (`DATA_DIR`). CSS и JS раздаёт WhiteNoise: при `DEBUG=true` прямо из `static/`,
   при `DEBUG=false` из `staticfiles/`, куда их при сборке образа кладёт `collectstatic`.
 

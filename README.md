@@ -55,7 +55,7 @@ python manage.py runserver
 
 ## Технологии
 
-Python, Django 5.2, SQLite, Pillow, WhiteNoise; для домашнего сервера есть `Dockerfile`
+Python, Django 5.2, SQLite, Pillow, WhiteNoise; для домашнего сервера есть `docker-compose.yml`
 ([как запустить](docs/admin-guide.md#docker)). Раскладка древа считается на сервере собственным
 ядром на чистом Python (`tree_engine/`), браузер только рисует готовые координаты.
 Фронтенд — обычный JavaScript без сборки и сторонних библиотек.

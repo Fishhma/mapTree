@@ -1,0 +1,14 @@
+# Сайт mapTree на домашнем сервере. Подготовка и настройки — docs/admin-guide.md, раздел «Docker».
+services:
+  maptree:
+    build: .
+    image: maptree
+    container_name: maptree
+    restart: unless-stopped
+    env_file: .env                    # SECRET_KEY, ALLOWED_HOSTS и другие настройки
+    environment:
+      TZ: Europe/Prague
+    ports:
+      - "8000:8000"                   # слева порт сервера, его можно поменять
+    volumes:
+      - /srv/maptree/data:/data       # db.sqlite3 и media/ лежат вне контейнера

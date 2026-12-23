@@ -54,18 +54,16 @@ python manage.py runserver
 
 ## Docker
 
-Для домашнего сервера на Linux есть `Dockerfile`. В образе только код; база и `media/`
+Для домашнего сервера на Linux есть `Dockerfile` и `docker-compose.yml`. В образе только код; база и `media/`
 лежат на сервере, в папке, подключённой как `/data`, и переживают пересборку.
-Файла Compose в проекте нет. Команды ниже — для Linux, из папки проекта.
+Порт и папку данных можно поменять в `docker-compose.yml`. Команды ниже — для Linux, из папки проекта.
 
 ```bash
 sudo mkdir -p /srv/maptree/data
 sudo chown -R 1000:1000 /srv/maptree/data
 printf 'SECRET_KEY=%s\nALLOWED_HOSTS=АДРЕС-СЕРВЕРА\n' "$(openssl rand -hex 32)" > .env
-docker build -t maptree .
-docker run -d --name maptree --restart unless-stopped --env-file .env \
-  -p 8000:8000 -v /srv/maptree/data:/data maptree
-docker exec -it maptree python manage.py createsuperuser
+docker compose up -d --build
+docker compose exec maptree python manage.py createsuperuser
 ```
 
 - `АДРЕС-СЕРВЕРА` — IP или имя, по которому открывают сайт, без `http://` и порта.
@@ -75,8 +73,9 @@ docker exec -it maptree python manage.py createsuperuser
 - Папка данных должна быть на локальном диске, не на NFS или SMB: SQLite там ненадёжна.
 - `DEBUG` по умолчанию `true`. Чтобы на сервере не показывать подробные страницы ошибок,
   добавьте в `.env` строку `DEBUG=false`.
-- Обновление: сделайте копию папки данных, затем `git pull`, `docker build -t maptree .`,
-  `docker rm -f maptree` и снова `docker run …`.
+- Обновление: сделайте копию папки данных, затем `git pull`
+  и `docker compose up -d --build`.
+- Журнал сайта: `docker compose logs -f`. Остановить: `docker compose down` (данные остаются).
 
 ## Настройки и секреты (.env)
 
