@@ -14,6 +14,7 @@
 """
 from __future__ import annotations
 
+from bisect import bisect_right, insort
 from dataclasses import dataclass, field
 from functools import cmp_to_key
 
@@ -123,6 +124,23 @@ def _weighted_median(points: list[tuple[float, float]]) -> float:
     return pts[-1][0]
 
 
+def _inversions(edges: list[tuple[float, float]]) -> int:
+    """Сколько пар рёбер (a, b) пересекаются: (a1 − a2)·(b1 − b2) < 0, то есть строго
+    a1 < a2 и b1 > b2 (или наоборот). Равные a или равные b — не пересечение.
+
+    Вместо перебора всех пар (E²) — сортировка по a и подсчёт инверсий по b (E·log E):
+    при равных a рёбра идут по возрастанию b, поэтому между собой не считаются;
+    для каждого ребра считаем уже пройденные (a меньше) со строго большим b.
+    """
+    edges.sort()
+    seen: list[float] = []
+    n = 0
+    for _, b in edges:
+        n += len(seen) - bisect_right(seen, b)
+        insort(seen, b)
+    return n
+
+
 def _isotonic_l1(groups: list[list[tuple[float, float]]]) -> list[float]:
     """Изотоническая регрессия по сумме модулей (PAV с взвешенной медианой).
 
@@ -153,6 +171,17 @@ class _Engine:
         self.layers: dict[int, list[_Block]] = {}
         self.block_of: dict[str, _Block] = {}
         self._build_blocks()
+        # Линии «союз → ребёнок» по рядам детей: ряд → [(семья, её дети в этом ряду)].
+        # Ряды блоков не меняются, поэтому список строится один раз (для _crossings).
+        self._descent: dict[int, list[tuple[str, list[str]]]] = {}
+        for fid, fam in self.t.families.items():
+            if not fam.partners or not fam.children:
+                continue
+            by_layer: dict[int, list[str]] = {}
+            for c in fam.children:
+                by_layer.setdefault(self.block_of[c].layer, []).append(c)
+            for layer, kids in by_layer.items():
+                self._descent.setdefault(layer, []).append((fid, kids))
 
     # ---------- блоки супругов ----------
     def _same_layer_spouses(self, pid: str) -> list[str]:
@@ -165,6 +194,11 @@ class _Engine:
 
     def _arrange(self, group: set[str]) -> list[str]:
         p = self.t.people
+        # Порядок обхода множества строк в Python меняется от процесса к процессу; при равных
+        # ключах max() взял бы «случайного» — раскладка различалась бы между перезапусками.
+        if not hasattr(self, "_pos"):
+            self._pos = {pid: i for i, pid in enumerate(p)}
+        group = sorted(group, key=self._pos.__getitem__)
         start = max(group, key=lambda m: (len(self._same_layer_spouses(m)),
                                           p[m].parent_family is not None,
                                           p[m].sex == "M"))
@@ -224,10 +258,12 @@ class _Engine:
         if len(fam.partners) == 2:
             a, b = fam.partners
             ba, bb = self.block_of[a], self.block_of[b]
-            if ba is bb and abs(ba.members.index(a) - ba.members.index(b)) == 1:
-                if ba.members.index(a) > ba.members.index(b):
-                    a, b = b, a
-                return [self.x(a) + CARD_W / 4, self.x(b) - CARD_W / 4]
+            if ba is bb:
+                ia, ib = ba.members.index(a), ba.members.index(b)
+                if abs(ia - ib) == 1:
+                    if ia > ib:
+                        a, b = b, a
+                    return [self.x(a) + CARD_W / 4, self.x(b) - CARD_W / 4]
             return [self.x(a), self.x(b)]
         return [self.x(p) for p in fam.partners]
 
@@ -340,6 +376,7 @@ class _Engine:
                     fids.update(self.t.people[m].families)
                     fids.add(self.t.people[m].parent_family)
             fids.discard(None)
+            fids = sorted(fids)          # сумма дробных чисел зависит от порядка — порядок постоянный
         e = 0.0
         for fid in fids:
             fam = self.t.families[fid]
@@ -471,16 +508,18 @@ class _Engine:
         вправо, и линия к сыну укорачивается. Поиск пересечений этого не видит: их тут нет.
         """
         blocks, moved = self.layers[layer], False
+        near = {layer, layer + 1}
+        crossings = self._crossings(near)   # после отказа — то же, после перестановки — новое
         for i in range(len(blocks) - 1):
             a, b = blocks[i], blocks[i + 1]
-            near = {layer, layer + 1}
-            crossings, energy = self._crossings(near), self._energy([a, b])
+            energy = self._energy([a, b])
             la, lb = a.left, b.left
             blocks[i], blocks[i + 1] = b, a
             b.left = la                                  # пара занимает то же место
             a.left = lb + b.width - a.width
-            if (self._crossings(near) <= crossings
-                    and self._energy([a, b]) < energy - SWAP_GAIN):
+            after = self._crossings(near)
+            if after <= crossings and self._energy([a, b]) < energy - SWAP_GAIN:
+                crossings = after
                 moved = True
             else:
                 blocks[i], blocks[i + 1] = a, b
@@ -836,22 +875,24 @@ class _Engine:
         Перестановка в ряду L меняет только линии, входящие в L и выходящие из него:
         это дети в рядах L и L + 1. Считаем ровно их — тогда каждая принятая
         перестановка уменьшает и общее число пересечений, и поиск не зацикливается.
+
+        Самая частая операция раскладки, поэтому: рёбра по рядам заготовлены заранее
+        (self._descent), точка союза считается один раз на семью, пары — через
+        подсчёт инверсий (_inversions), а не перебором.
         """
-        groups: dict[int, list[tuple[float, float]]] = {}
-        for fid, fam in self.t.families.items():
-            if not fam.partners or not fam.children:
-                continue
-            for c in fam.children:
-                clayer = self.block_of[c].layer
-                if child_layers is None or clayer in child_layers:
-                    groups.setdefault(clayer, []).append((self.union_x(fid), self.x(c)))
         total = 0
-        for edges in groups.values():
-            for i in range(len(edges)):
-                for j in range(i + 1, len(edges)):
-                    (a1, b1), (a2, b2) = edges[i], edges[j]
-                    if (a1 - a2) * (b1 - b2) < 0:
-                        total += 1
+        union_xs: dict[str, float] = {}
+        block_of = self.block_of
+        for layer in self._descent if child_layers is None else child_layers:
+            edges: list[tuple[float, float]] = []
+            for fid, kids in self._descent.get(layer, ()):
+                ux = union_xs.get(fid)
+                if ux is None:
+                    ux = union_xs[fid] = self.union_x(fid)
+                for c in kids:                     # то же, что self.x(c), без лишнего вызова
+                    cb = block_of[c]
+                    edges.append((ux, cb.left + cb.offset(c)))
+            total += _inversions(edges)
         return total
 
     def _transpose(self, layer: int) -> bool:
@@ -859,24 +900,29 @@ class _Engine:
         improved_any = False
         near = {layer, layer + 1}
         changed, rounds = True, 0
+        # Пересечения текущего состояния: после отказа всё возвращается как было,
+        # после принятой перестановки — это только что посчитанное число.
+        before = self._crossings(near)
         while changed and rounds < 50:
             changed, rounds = False, rounds + 1
             for b in blocks:                      # разворот блока супругов
                 if len(b.members) > 1:
-                    before = self._crossings(near)
                     b.members.reverse()
-                    if self._crossings(near) < before:
+                    after = self._crossings(near)
+                    if after < before:
+                        before = after
                         changed = improved_any = True
                     else:
                         b.members.reverse()
             for i in range(len(blocks) - 1):      # перестановка соседей
                 a, b = blocks[i], blocks[i + 1]
-                before = self._crossings(near)
                 la, lb = a.left, b.left
                 blocks[i], blocks[i + 1] = b, a
                 b.left = la
                 a.left = la + b.width + (lb - la - a.width)
-                if self._crossings(near) < before:
+                after = self._crossings(near)
+                if after < before:
+                    before = after
                     changed = improved_any = True
                 else:
                     blocks[i], blocks[i + 1] = a, b

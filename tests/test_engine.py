@@ -4,7 +4,8 @@ from pathlib import Path
 
 from tree_engine.gedcom import load, parse
 from tree_engine.generations import assign_generations
-from tree_engine.layout import CARD_W, SNAP_DX, Line, _Engine, _isotonic_l1, compute_layout, count_crossings
+from tree_engine.layout import (CARD_W, SNAP_DX, Line, _Engine, _inversions, _isotonic_l1, compute_layout,
+                                count_crossings)
 from tree_engine.model import Family, FuzzyDate, Person, Tree, deletion_blockers, lifespan
 from tree_engine.render_svg import line_jumps, rounded_path
 
@@ -248,6 +249,19 @@ class LayoutTest(unittest.TestCase):
         self.assertEqual(_isotonic_l1([[(0, 1), (0, 1), (90, 1)]]), [0])
         # Нарушение порядка: второй хочет левее первого — оба встают в медиану общих пожеланий.
         self.assertEqual(_isotonic_l1([[(10, 1), (20, 1)], [(5, 1)]]), [10, 10])
+
+    def test_inversions_match_pairwise_count(self):
+        # Быстрый подсчёт пересечений (сортировка + инверсии) обязан давать ровно то же,
+        # что перебор пар, в том числе при равных координатах: общая точка союза
+        # (равные a) и дети на одной вертикали (равные b) — не пересечение.
+        import random
+        rnd = random.Random(5)
+        for _ in range(300):
+            edges = [(rnd.choice([0, 0.5, 1, 2, 3, -1.25]), rnd.randint(-3, 3) / 2)
+                     for _ in range(rnd.randint(0, 25))]
+            slow = sum((a1 - a2) * (b1 - b2) < 0
+                       for i, (a1, b1) in enumerate(edges) for a2, b2 in edges[i + 1:])
+            self.assertEqual(_inversions(list(edges)), slow)
 
     def test_branch_order_without_crossings(self):
         # Случаи, на которых обход «по веткам» ошибался; во всех можно обойтись без пересечений.
