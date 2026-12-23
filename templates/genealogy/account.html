@@ -20,9 +20,8 @@
   {% endwith %}
 
   <section class="auth-card" id="print">
-    <h2>{% translate "Печать" %}</h2>
-    <p class="hint">{% translate "Всё древо одним векторным файлом — для печати плакатом любого размера." %}</p>
-    <p><a class="button-link" href="{% url 'tree-svg' %}">{% translate "SVG для печати" %}</a></p>
+    <h2>{% translate "Скачать древо" %}</h2>
+    {% include "genealogy/_download_form.html" %}
   </section>
 
   <section class="auth-card" id="language">
@@ -64,11 +63,11 @@
     <section class="auth-card" id="clear">
       <h2>{% translate "Удалить древо и начать заново" %}</h2>
       {% if people or materials %}
-        {% url 'tree-svg' as svg_url %}
+        {% url 'tree-download' as pdf_url %}
         <p class="hint">{% blocktranslate trimmed %}Удалятся все люди, семьи, места и материалы (с файлами).
           Учётная запись останется, и откроется окно первого входа — можно будет загрузить GEDCOM
           или начать с нуля. <strong>Вернуть удалённое нельзя.</strong>
-          Перед этим можно сохранить <a href="{{ svg_url }}">древо в SVG</a>.{% endblocktranslate %}</p>
+          Перед этим можно сохранить <a href="{{ pdf_url }}">древо в PDF</a>.{% endblocktranslate %}</p>
         <form method="post" action="{% url 'account' %}#clear" novalidate>
           {% csrf_token %}
           <input type="hidden" name="action" value="clear">

@@ -20,7 +20,7 @@ msgid "Язык интерфейса"
 msgstr "Jazyk rozhraní"
 
 #: genealogy/accounts.py:65
-#: templates/genealogy/account.html:40
+#: templates/genealogy/account.html:39
 #: templates/registration/login.html:11
 msgid "Логин"
 msgstr "Přihlašovací jméno"
@@ -751,44 +751,66 @@ msgstr "Narození syna"
 msgid "Рождение дочери"
 msgstr "Narození dcery"
 
-#: genealogy/views.py:308
+#: genealogy/views.py:89
+msgid "Родословное древо"
+msgstr "Rodokmen"
+
+#: genealogy/views.py:338
 msgid "Изменения сохранены."
 msgstr "Změny byly uloženy."
 
-#: genealogy/views.py:72
+#: genealogy/views.py:80
+msgid "Неизвестный формат или размер листа."
+msgstr "Neznámý formát nebo velikost listu."
+
+#: genealogy/views.py:85
 msgid "Древо пустое"
 msgstr "Rodokmen je prázdný"
 
-#: genealogy/views.py:264
+#: genealogy/views.py:294
 msgid "Такой файл уже есть: «%(title)s». Он привязан к этому человеку."
 msgstr "Tento soubor už existuje: „%(title)s“. Byl připojen k této osobě."
 
-#: genealogy/views.py:265
+#: genealogy/views.py:295
 msgid "Добавлено: «%(title)s»."
 msgstr "Přidáno: „%(title)s“."
 
-#: genealogy/views.py:281
+#: genealogy/views.py:311
 msgid "Удалено: «%(title)s»."
 msgstr "Smazáno: „%(title)s“."
 
-#: genealogy/views.py:282
+#: genealogy/views.py:312
 msgid "«%(title)s» больше не относится к этому человеку. У остальных материал остался."
 msgstr "„%(title)s“ už k této osobě nepatří. Ostatním zůstal."
 
-#: genealogy/views.py:302
+#: genealogy/views.py:332
 msgid "Изменений нет."
 msgstr "Žádné změny."
 
-#: genealogy/views.py:167
-#: genealogy/views.py:165
+#: genealogy/views.py:93
+msgid "%(n)s человек"
+msgid_plural "%(n)s человек"
+msgstr[0] "%(n)s osoba"
+msgstr[1] "%(n)s osoby"
+msgstr[2] "%(n)s osob"
+
+#: genealogy/views.py:94
+msgid "%(n)s поколение"
+msgid_plural "%(n)s поколений"
+msgstr[0] "%(n)s generace"
+msgstr[1] "%(n)s generace"
+msgstr[2] "%(n)s generací"
+
+#: genealogy/views.py:197
+#: genealogy/views.py:195
 msgid "Неверный запрос."
 msgstr "Neplatný požadavek."
 
-#: genealogy/views.py:332
+#: genealogy/views.py:362
 msgid "%(code)s удалён(а)."
 msgstr "%(code)s smazán(a)."
 
-#: genealogy/views.py:347
+#: genealogy/views.py:377
 msgid "Проверьте выделенные поля."
 msgstr "Zkontrolujte zvýrazněná pole."
 
@@ -847,6 +869,45 @@ msgstr "Alespoň 8 znaků, ne jen číslice a ne příliš jednoduché."
 #: templates/genealogy/account.html:15
 msgid "Аккаунт"
 msgstr "Účet"
+
+#: templates/genealogy/_download_form.html:4
+msgid "Формат"
+msgstr "Formát"
+
+#: templates/genealogy/_download_form.html:6
+msgid "для печати; открывается и на телефоне"
+msgstr "k tisku; otevře se i v telefonu"
+
+#: templates/genealogy/_download_form.html:8
+msgid "картинка для галереи и мессенджеров"
+msgstr "obrázek do galerie a messengerů"
+
+#: templates/genealogy/_download_form.html:10
+msgid "для графических редакторов и типографии"
+msgstr "pro grafické editory a tiskárny"
+
+#: templates/genealogy/_download_form.html:12
+msgid "Размер листа"
+msgstr "Velikost listu"
+
+#: templates/genealogy/_download_form.html:14
+msgid "По размеру древа (один лист без полей)"
+msgstr "Podle velikosti rodokmenu (jeden list bez okrajů)"
+
+#: templates/genealogy/_download_form.html:19
+msgid "Без потери качества: PDF и SVG — векторные, PNG — с высоким разрешением. Белый фон, заголовок с датой, номера поколений с обеих сторон."
+msgstr "Bez ztráty kvality: PDF a SVG jsou vektorové, PNG ve vysokém rozlišení. Bílé pozadí, nadpis s datem, čísla generací po obou stranách."
+
+#: templates/genealogy/_download_form.html:21
+msgid "Скачать"
+msgstr "Stáhnout"
+
+#: templates/genealogy/_download_form.html:22
+#: templates/genealogy/_person_about.html:117
+#: templates/genealogy/_person_materials.html:104
+#: templates/genealogy/person.html:48
+msgid "Отмена"
+msgstr "Zrušit"
 
 #: templates/genealogy/_formset_row.html:7
 msgid "удалить"
@@ -920,15 +981,9 @@ msgstr "Příjmení po sňatku, po rozvodu, jiný zápis."
 
 #: templates/genealogy/_person_about.html:116
 #: templates/genealogy/_person_materials.html:103
-#: templates/genealogy/account.html:35
+#: templates/genealogy/account.html:34
 msgid "Сохранить"
 msgstr "Uložit"
-
-#: templates/genealogy/_person_about.html:117
-#: templates/genealogy/_person_materials.html:104
-#: templates/genealogy/person.html:49
-msgid "Отмена"
-msgstr "Zrušit"
 
 #: templates/genealogy/_person_about.html:118
 msgid "Все поля необязательны."
@@ -1022,7 +1077,7 @@ msgid "Добавить"
 msgstr "Přidat"
 
 #: templates/genealogy/_person_materials.html:19
-#: templates/genealogy/person.html:47
+#: templates/genealogy/person.html:46
 msgid "Удалить"
 msgstr "Smazat"
 
@@ -1073,7 +1128,7 @@ msgid "<b>Выберите</b> или <b>перетащите</b> один фа�
 msgstr "<b>Vyberte</b> nebo <b>přetáhněte</b> jeden soubor"
 
 #: templates/genealogy/_person_memories.html:1
-#: templates/genealogy/person.html:24
+#: templates/genealogy/person.html:23
 msgid "Воспоминания"
 msgstr "Vzpomínky"
 
@@ -1086,7 +1141,7 @@ msgid "Фотографии человека и его работы. Одна с
 msgstr "Fotografie osoby a její práce. Jedna rodinná fotografie může patřit každému, kdo je na ní."
 
 #: templates/genealogy/_person_sources.html:1
-#: templates/genealogy/person.html:23
+#: templates/genealogy/person.html:22
 msgid "Источники"
 msgstr "Prameny"
 
@@ -1200,15 +1255,15 @@ msgid "Файл из другой программы: RootsMagic, MyHeritage, Fa
 msgstr "Soubor z jiného programu: RootsMagic, MyHeritage, FamilySearch, Gramps… Nahrát ho lze jen teď, do prázdného rodokmenu."
 
 #: templates/genealogy/account.html:3
-#: templates/genealogy/tree.html:20
+#: templates/genealogy/tree.html:19
 #: templates/registration/account_deleted.html:3
 #: templates/registration/base.html:6
-#: templates/registration/base.html:15
+#: templates/registration/base.html:14
 msgid "Древо"
 msgstr "Rodokmen"
 
 #: templates/genealogy/account.html:7
-#: templates/genealogy/person.html:16
+#: templates/genealogy/person.html:15
 #: templates/registration/invite_invalid.html:8
 msgid "К древу"
 msgstr "Zpět na rodokmen"
@@ -1218,53 +1273,46 @@ msgid "Выйти из аккаунта"
 msgstr "Odhlásit se"
 
 #: templates/genealogy/account.html:23
-msgid "Печать"
-msgstr "Tisk"
-
-#: templates/genealogy/account.html:24
-msgid "Всё древо одним векторным файлом — для печати плакатом любого размера."
-msgstr "Celý rodokmen v jednom vektorovém souboru — k tisku plakátu libovolné velikosti."
-
-#: templates/genealogy/account.html:25
 #: templates/genealogy/tree.html:37
-msgid "SVG для печати"
-msgstr "SVG pro tisk"
+#: templates/genealogy/tree.html:60
+msgid "Скачать древо"
+msgstr "Stáhnout rodokmen"
 
-#: templates/genealogy/account.html:29
+#: templates/genealogy/account.html:28
 msgid "Язык"
 msgstr "Jazyk"
 
-#: templates/genealogy/account.html:46
+#: templates/genealogy/account.html:45
 msgid "Сменить логин"
 msgstr "Změnit přihlašovací jméno"
 
-#: templates/genealogy/account.html:51
+#: templates/genealogy/account.html:50
 #: templates/registration/login.html:13
 msgid "Пароль"
 msgstr "Heslo"
 
-#: templates/genealogy/account.html:57
+#: templates/genealogy/account.html:56
 msgid "Сменить пароль"
 msgstr "Změnit heslo"
 
-#: templates/genealogy/account.html:62
+#: templates/genealogy/account.html:61
 msgid "Удаление древа и учётной записи"
 msgstr "Smazání rodokmenu a účtu"
 
-#: templates/genealogy/account.html:65
+#: templates/genealogy/account.html:64
 msgid "Удалить древо и начать заново"
 msgstr "Smazat rodokmen a začít znovu"
 
-#: templates/genealogy/account.html:76
+#: templates/genealogy/account.html:75
 msgid "Удалить древо"
 msgstr "Smazat rodokmen"
 
-#: templates/genealogy/account.html:79
+#: templates/genealogy/account.html:78
 msgid "Древо и так пустое."
 msgstr "Rodokmen je už prázdný."
 
-#: templates/genealogy/account.html:84
-#: templates/genealogy/account.html:93
+#: templates/genealogy/account.html:83
+#: templates/genealogy/account.html:92
 msgid "Удалить учётную запись"
 msgstr "Smazat účet"
 
@@ -1283,119 +1331,119 @@ msgstr[2] "V rodokmenu je %(n)s osob."
 msgid "Материалов: %(materials)s."
 msgstr "Materiálů: %(materials)s."
 
-#: templates/genealogy/account.html:68
-msgid "Удалятся все люди, семьи, места и материалы (с файлами). Учётная запись останется, и откроется окно первого входа — можно будет загрузить GEDCOM или начать с нуля. <strong>Вернуть удалённое нельзя.</strong> Перед этим можно сохранить <a href=\"%(svg_url)s\">древо в SVG</a>."
-msgstr "Smažou se všechny osoby, rodiny, místa a materiály (i se soubory). Účet zůstane a otevře se úvodní okno — budete moci nahrát GEDCOM nebo začít od nuly. <strong>Smazaná data nelze obnovit.</strong> Předtím si můžete uložit <a href=\"%(svg_url)s\">rodokmen jako SVG</a>."
+#: templates/genealogy/account.html:67
+msgid "Удалятся все люди, семьи, места и материалы (с файлами). Учётная запись останется, и откроется окно первого входа — можно будет загрузить GEDCOM или начать с нуля. <strong>Вернуть удалённое нельзя.</strong> Перед этим можно сохранить <a href=\"%(pdf_url)s\">древо в PDF</a>."
+msgstr "Smažou se všechny osoby, rodiny, místa a materiály (i se soubory). Účet zůstane a otevře se úvodní okno — budete moci nahrát GEDCOM nebo začít od nuly. <strong>Smazaná data nelze obnovit.</strong> Předtím si můžete uložit <a href=\"%(pdf_url)s\">rodokmen jako PDF</a>."
 
-#: templates/genealogy/account.html:86
+#: templates/genealogy/account.html:85
 msgid "Удалятся учётная запись и всё древо: люди, семьи, места и материалы (с файлами). Войти снова будет нельзя, для новой регистрации понадобится новое приглашение. <strong>Вернуть удалённое нельзя.</strong>"
 msgstr "Smaže se účet i celý rodokmen: osoby, rodiny, místa a materiály (i se soubory). Znovu se už nepřihlásíte, nová registrace bude potřebovat novou pozvánku. <strong>Smazaná data nelze obnovit.</strong>"
 
-#: templates/genealogy/account.html:96
+#: templates/genealogy/account.html:95
 msgid "Вы — единственный администратор сайта, поэтому свою учётную запись удалить нельзя: иначе в админку никто не войдёт. Древо можно очистить выше."
 msgstr "Jste jediný správce webu, proto svůj účet smazat nemůžete — jinak by se do administrace nikdo nepřihlásil. Rodokmen můžete vyprázdnit výše."
 
-#: templates/genealogy/person.html:21
+#: templates/genealogy/person.html:20
 msgid "Разделы карточки"
 msgstr "Části karty"
 
-#: templates/genealogy/person.html:22
+#: templates/genealogy/person.html:21
 msgid "О человеке"
 msgstr "O osobě"
 
-#: templates/genealogy/person.html:39
+#: templates/genealogy/person.html:38
 msgid "Удалить материал?"
 msgstr "Smazat materiál?"
 
-#: templates/genealogy/person.html:41
+#: templates/genealogy/person.html:40
 msgid "Файл будет удалён с диска вместе с превью. Отменить это нельзя."
 msgstr "Soubor bude smazán z disku i s náhledem. Nelze to vrátit zpět."
 
-#: templates/genealogy/person.html:42
+#: templates/genealogy/person.html:41
 msgid "Этот материал есть ещё у:"
 msgstr "Tento materiál mají také:"
 
-#: templates/genealogy/person.html:45
+#: templates/genealogy/person.html:44
 msgid "Убрать только у этого человека"
 msgstr "Odebrat jen této osobě"
 
-#: templates/genealogy/person.html:47
+#: templates/genealogy/person.html:46
 msgid "Удалить у всех"
 msgstr "Smazat všem"
 
-#: templates/genealogy/person.html:60
-#: templates/genealogy/person.html:60
+#: templates/genealogy/person.html:59
+#: templates/genealogy/person.html:59
 msgid "Уменьшить"
 msgstr "Oddálit"
 
-#: templates/genealogy/person.html:61
+#: templates/genealogy/person.html:60
 msgid "Целиком (0)"
 msgstr "Celý obrázek (0)"
 
-#: templates/genealogy/person.html:61
+#: templates/genealogy/person.html:60
 msgid "Целиком"
 msgstr "Celý"
 
-#: templates/genealogy/person.html:62
-#: templates/genealogy/person.html:62
+#: templates/genealogy/person.html:61
+#: templates/genealogy/person.html:61
 msgid "Увеличить"
 msgstr "Přiblížit"
 
-#: templates/genealogy/person.html:63
+#: templates/genealogy/person.html:62
 msgid "Открыть файл"
 msgstr "Otevřít soubor"
 
-#: templates/genealogy/person.html:64
+#: templates/genealogy/person.html:63
 msgid "Закрыть"
 msgstr "Zavřít"
 
-#: templates/genealogy/person.html:64
+#: templates/genealogy/person.html:63
 msgid "Закрыть (Esc)"
 msgstr "Zavřít (Esc)"
 
 #: templates/genealogy/tree.html:6
-#: templates/genealogy/tree.html:14
+#: templates/genealogy/tree.html:13
 msgid "Генеалогическое древо"
 msgstr "Rodokmen"
 
+#: templates/genealogy/tree.html:23
+#: templates/genealogy/tree.html:23
 #: templates/genealogy/tree.html:24
-#: templates/genealogy/tree.html:24
-#: templates/genealogy/tree.html:25
 msgid "Найти человека"
 msgstr "Najít osobu"
 
-#: templates/genealogy/tree.html:26
+#: templates/genealogy/tree.html:25
 msgid "Найти человека по имени или номеру"
 msgstr "Najít osobu podle jména nebo čísla"
 
-#: templates/genealogy/tree.html:32
+#: templates/genealogy/tree.html:31
 msgid "Управление видом"
 msgstr "Ovládání zobrazení"
 
-#: templates/genealogy/tree.html:33
+#: templates/genealogy/tree.html:32
 msgid "Отдалить"
 msgstr "Oddálit"
 
-#: templates/genealogy/tree.html:34
+#: templates/genealogy/tree.html:33
 msgid "Приблизить"
 msgstr "Přiblížit"
 
-#: templates/genealogy/tree.html:35
+#: templates/genealogy/tree.html:34
 msgid "Показать всё древо"
 msgstr "Zobrazit celý rodokmen"
 
-#: templates/genealogy/tree.html:35
+#: templates/genealogy/tree.html:34
 msgid "Всё древо"
 msgstr "Celý rodokmen"
 
-#: templates/genealogy/tree.html:36
-#: templates/genealogy/tree.html:36
+#: templates/genealogy/tree.html:35
+#: templates/genealogy/tree.html:35
 msgid "Ко мне"
 msgstr "Ke mně"
 
 #: templates/genealogy/tree.html:37
-msgid "Всё древо одним файлом для печати"
-msgstr "Celý rodokmen jako jeden soubor pro tisk"
+msgid "Всё древо файлом для печати: PDF, PNG или SVG"
+msgstr "Celý rodokmen jako soubor k tisku: PDF, PNG nebo SVG"
 
 #: templates/genealogy/tree.html:43
 msgid "Загрузка древа…"

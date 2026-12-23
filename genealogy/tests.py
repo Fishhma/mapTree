@@ -14,7 +14,7 @@ from django.test import Client, TestCase, TransactionTestCase
 from django.utils import timezone
 
 from .models import (Citation, Event, Family, FamilyTree, Invitation, LoginAttempt, Person, Place, Source,
-                     SourceFile)
+                     SourceFile, UserProfile)
 
 GED = Path(__file__).resolve().parent.parent / "tests" / "rootsmagic_tree.ged"
 
@@ -1005,7 +1005,10 @@ class AccountTest(SmallTreeMixin, TestCase):
             self.assertNotContains(html, 'action="/logout/"')                      # «Выйти» — только в аккаунте
 
     def test_change_username_needs_password(self):
+        page = self.client.get("/account/")                     # поле нового логина — пустое
+        self.assertContains(page, '<input type="text" name="username" maxlength="150" autocomplete="off"')
         r = self.post("username", username="novy", password="не тот")
+        self.assertContains(r, 'value="novy"', status_code=400)  # после ошибки введённое остаётся
         self.assertEqual(r.status_code, 400)
         self.assertContains(r, "Неверный пароль", status_code=400)
         self.assertContains(r, "Вы вошли как <strong>owner</strong>", status_code=400)
@@ -1601,3 +1604,82 @@ class TemplateCommentTest(SmallTreeMixin, TestCase):
                  self.client.get("/account/"), Client().get("/login/")]
         for page in pages:
             self.assertNotIn("{#", page.content.decode(), page.request["PATH_INFO"])
+
+
+class DownloadTreeTest(SmallTreeMixin, TestCase):
+    """«Скачать древо»: PDF, PNG, SVG и размеры листов (genealogy/export.py)."""
+
+    def get(self, **params):
+        return self.client.get("/tree/download/", params)
+
+    def test_pdf_is_default_with_fonts_inside(self):
+        self.make_tree()
+        r = self.get()
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r["Content-Type"], "application/pdf")
+        self.assertTrue(r.content.startswith(b"%PDF"))
+        self.assertRegex(r["Content-Disposition"], r'attachment; filename="drevo-\d{4}-\d{2}-\d{2}\.pdf"')
+        self.assertIn(b"+PTSans-Regular", r.content)              # шрифт встроен — кириллица и чешские буквы
+
+    def test_paper_sizes(self):
+        from tree_engine.scene import Scene
+        from .export import page_box, png_scale
+        self.make_tree()
+        for paper in ("a4", "a3", "a2", "a1", "a0"):
+            r = self.get(paper=paper)
+            self.assertEqual(r.status_code, 200, paper)
+            self.assertIn(f"-{paper}.pdf", r["Content-Disposition"])
+        wide = Scene(width=3000, height=1000, background="#fff", origin=(0, 0))
+        w, h, k, ox, oy = page_box(wide, "a4")
+        self.assertEqual((w, h), (297, 210))                 # широкое древо — альбомный лист
+        self.assertAlmostEqual(ox, 12)                       # поле 12 мм по ширине, по высоте — больше
+        self.assertGreater(oy, 12)
+        self.assertEqual(page_box(Scene(500, 900, "#fff", (0, 0)), "a3")[:2], (297, 420))
+        self.assertEqual(png_scale(wide, "a4")[:2], (3508, 2480))     # A4 при 300 dpi
+        huge = png_scale(Scene(40000, 9000, "#fff", (0, 0)), "fit")     # огромное древо — масштаб меньше
+        self.assertLessEqual(huge[0] * huge[1], 60_000_000)
+
+    def test_png_and_svg(self):
+        from io import BytesIO
+        from PIL import Image
+        self.make_tree()
+        r = self.get(format="png", paper="a4")
+        self.assertEqual(r["Content-Type"], "image/png")
+        img = Image.open(BytesIO(r.content))
+        self.assertEqual(img.size, (3508, 2480))
+        self.assertEqual(round(img.info["dpi"][0]), 300)
+        self.assertEqual(img.getpixel((5, 5)), (255, 255, 255))      # белый фон для печати
+        r = self.get(format="svg", paper="a3")                       # размер листа для SVG не важен
+        self.assertEqual(r["Content-Type"], "image/svg+xml; charset=utf-8")
+        self.assertIn("Родословное древо", r.content.decode())
+        self.assertIn('filename="drevo-', r["Content-Disposition"])
+
+    def test_title_and_rulers_on_both_sides(self):
+        self.make_tree()
+        svg = self.client.get("/tree.svg").content.decode()          # прежний адрес — то же оформление
+        self.assertIn("Родословное древо", svg)
+        self.assertIn("7 человек · 3 поколения", svg)
+        self.assertEqual(svg.count(">3</text>"), 2)                  # номер поколения слева и справа
+
+    def test_bad_params_empty_tree_and_login(self):
+        self.assertEqual(self.get().status_code, 404)                # древо пустое
+        self.make_tree()
+        self.assertEqual(self.get(format="doc").status_code, 400)
+        self.assertEqual(self.get(paper="letter").status_code, 400)
+        self.assertEqual(Client().get("/tree/download/").status_code, 302)
+
+    def test_dialog_on_tree_and_form_in_account(self):
+        self.make_tree()
+        page = self.client.get("/").content.decode()
+        self.assertIn('id="download"', page)
+        self.assertIn('action="/tree/download/"', page)
+        account = self.client.get("/account/").content.decode()
+        self.assertIn('action="/tree/download/"', account)
+        self.assertIn('value="a0"', account)
+
+    def test_other_languages(self):
+        self.make_tree()
+        UserProfile.objects.update_or_create(user=self.user, defaults={"language": "cs"})
+        svg = self.client.get("/tree/download/", {"format": "svg"}).content.decode()
+        self.assertIn("Rodokmen", svg)
+        self.assertIn("7 osob · 3 generace", svg)

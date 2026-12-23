@@ -4,8 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% translate "Генеалогическое древо" %}</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700&family=PT+Serif:wght@400;700&display=swap">
+  <link rel="stylesheet" href="{% static 'genealogy/fonts.css' %}">
   <link rel="stylesheet" href="{% static 'genealogy/tree.css' %}">
   {% include "genealogy/_app_head.html" %}
 </head>
@@ -34,7 +33,8 @@
       <button type="button" id="zoom-in" title="{% translate 'Приблизить' %} (+)">+</button>
       <button type="button" id="fit" title="{% translate 'Показать всё древо' %} (0)">{% translate "Всё древо" %}</button>
       <button type="button" id="to-root" title="{% translate 'Ко мне' %}">{% translate "Ко мне" %}</button>
-      <a class="button print-link" href="{% url 'tree-svg' %}" title="{% translate 'Всё древо одним файлом для печати' %}">{% translate "SVG для печати" %}</a>
+      <button type="button" class="print-link" id="download-open" aria-haspopup="dialog"
+              title="{% translate 'Всё древо файлом для печати: PDF, PNG или SVG' %}">{% translate "Скачать древо" %}</button>
       {% include "genealogy/_avatar.html" %}
     </nav>
 
@@ -56,6 +56,10 @@
     <button type="button" class="panel-close" id="panel-close" aria-label="{% translate 'Закрыть карточку' %}">×</button>
     <div id="panel-body"></div>
   </aside>
+  <dialog class="download" id="download" aria-labelledby="download-title">
+    <h2 id="download-title">{% translate "Скачать древо" %}</h2>
+    {% include "genealogy/_download_form.html" with dialog=True %}
+  </dialog>
   {# Меню «+» — вне холста и панели: открывается и с карточки, и из панели, поверх обоих. #}
   <div class="add-menu" id="add-menu" role="menu" hidden></div>
 

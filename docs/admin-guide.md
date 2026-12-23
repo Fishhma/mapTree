@@ -20,7 +20,7 @@
 ## Установка
 
 Требования: Python 3.10 или новее (проект проверяется на 3.14), Git.
-Зависимости — Django 5.2, Pillow и WhiteNoise (на Linux ещё Gunicorn), база — SQLite, отдельный сервер базы не нужен.
+Зависимости — Django 5.2, Pillow, ReportLab (файлы PDF) и WhiteNoise (на Linux ещё Gunicorn), база — SQLite, отдельный сервер базы не нужен.
 
 ```powershell
 git clone https://github.com/Fishhma/mapTree.git
@@ -254,7 +254,6 @@ python manage.py migrate
 - выключить режим отладки (`DEBUG=false` в `.env`) и указать адрес сайта в `ALLOWED_HOSTS`;
 - поставить сайт за веб-сервер с HTTPS и включить `HTTPS=true` (материалы раздаёт сам
   Django — для небольшой семьи этого хватает, но это медленнее);
-- загружать шрифты локально, а не с Google Fonts;
 - продумать приватность живых людей.
 
 ## Решение проблем

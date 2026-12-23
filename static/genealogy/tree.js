@@ -389,6 +389,17 @@ document.addEventListener("keydown", (e) => {
 $("zoom-in").onclick = () => zoomAt(1.25, areaCenter().x, areaCenter().y);
 $("zoom-out").onclick = () => zoomAt(0.8, areaCenter().x, areaCenter().y);
 $("fit").onclick = fitAll;
+
+// ---------- «Скачать древо» ----------
+const downloadDialog = $("download");
+const downloadForm = downloadDialog.querySelector("form");
+$("download-open").onclick = () => downloadDialog.showModal();
+downloadDialog.querySelector("[data-close-download]").onclick = () => downloadDialog.close();
+// Для SVG размер листа не нужен — он векторный и без полей.
+downloadForm.addEventListener("change", () => {
+  downloadForm.paper.disabled = downloadForm.format.value === "svg";
+});
+downloadForm.addEventListener("submit", () => setTimeout(() => downloadDialog.close(), 300));
 $("to-root").onclick = () => data?.root && select(data.root);
 addEventListener("resize", () => {
   panel.style.setProperty("--peek", `${peekHeight()}px`);

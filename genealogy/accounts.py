@@ -118,7 +118,10 @@ class UsernameForm(forms.ModelForm):
     def __init__(self, user, *args, **kwargs):
         # Отдельная копия: форма меняет свой объект ещё до проверки, а шапка страницы
         # должна показывать нынешний логин, пока новый не сохранён.
+        # Поле пустое: нынешний логин виден в шапке, а подставленный пришлось бы стирать.
+        kwargs.setdefault("initial", {"username": ""})
         super().__init__(*args, instance=User.objects.get(pk=user.pk), **kwargs)
+        self.fields["username"].widget.attrs["autocomplete"] = "off"
         self.old_username = user.username
 
     def clean_username(self):

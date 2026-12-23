@@ -41,6 +41,15 @@ a { color: var(--ink); }
 .logout-button { padding: 6px 14px; border: 1px solid var(--hairline); border-radius: 6px; background: var(--surface);
                  font: inherit; color: var(--ink); cursor: pointer; }
 .logout-button:hover { border-color: var(--ink); }
+/* «Скачать древо» на странице «Аккаунт» */
+.download-form { display: grid; gap: 14px; }
+.download-formats { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
+.download-formats legend, .download-paper > span { margin-bottom: 6px; color: var(--muted); font-size: 13px; }
+.download-formats label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; font-weight: 400; }
+.download-formats input { margin-top: 4px; }
+.download-paper { display: grid; }
+.download-form .hint { margin: 0; }
+.download-actions button { justify-self: start; }
 .button-link { display: inline-block; padding: 7px 14px; border: 1px solid var(--hairline); border-radius: 6px;
   background: var(--surface); color: var(--ink); text-decoration: none; }
 .button-link:hover { border-color: var(--ink); }

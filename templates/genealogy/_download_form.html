@@ -1,0 +1,24 @@
+{% load i18n %}{# «Скачать древо»: формат и размер листа. Используется в окне на древе и на странице «Аккаунт». #}
+<form method="get" action="{% url 'tree-download' %}" class="download-form">
+  <fieldset class="download-formats">
+    <legend>{% translate "Формат" %}</legend>
+    <label><input type="radio" name="format" value="pdf" checked>
+      <span><strong>PDF</strong> — {% translate "для печати; открывается и на телефоне" %}</span></label>
+    <label><input type="radio" name="format" value="png">
+      <span><strong>PNG</strong> — {% translate "картинка для галереи и мессенджеров" %}</span></label>
+    <label><input type="radio" name="format" value="svg">
+      <span><strong>SVG</strong> — {% translate "для графических редакторов и типографии" %}</span></label>
+  </fieldset>
+  <label class="download-paper"><span>{% translate "Размер листа" %}</span>
+    <select name="paper">
+      <option value="fit">{% translate "По размеру древа (один лист без полей)" %}</option>
+      <option value="a4">A4</option><option value="a3">A3</option><option value="a2">A2</option>
+      <option value="a1">A1</option><option value="a0">A0</option>
+    </select>
+  </label>
+  <p class="hint">{% translate "Без потери качества: PDF и SVG — векторные, PNG — с высоким разрешением. Белый фон, заголовок с датой, номера поколений с обеих сторон." %}</p>
+  <div class="download-actions">
+    <button type="submit" class="primary">{% translate "Скачать" %}</button>
+    {% if dialog %}<button type="button" data-close-download>{% translate "Отмена" %}</button>{% endif %}
+  </div>
+</form>

@@ -237,6 +237,24 @@ body.panel-open .stats { display: none; }
 .p-actions .primary:hover { background: #33454d; }
 .p-actions button:disabled { opacity: .6; cursor: progress; }
 
+/* ---------- окно «Скачать древо» ---------- */
+dialog.download { width: min(440px, calc(100vw - 32px)); padding: 20px 22px; border: 1px solid var(--hairline);
+  border-radius: 10px; box-shadow: 0 12px 40px rgb(29 42 48 / .25); color: var(--ink); }
+dialog.download::backdrop { background: rgb(29 42 48 / .35); }
+dialog.download h2 { margin: 0 0 12px; font: 700 20px var(--serif); }
+.download-form { display: grid; gap: 14px; }
+.download-formats { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
+.download-formats legend, .download-paper > span { margin-bottom: 6px; color: var(--muted); font-size: 13px; }
+.download-formats label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.download-formats input { margin-top: 4px; }
+.download-paper { display: grid; }
+.download-paper select { padding: 7px 8px; border: 1px solid var(--hairline); border-radius: 6px; background: var(--surface);
+  font: inherit; }
+.download-form .hint { margin: 0; color: var(--muted); font-size: 13px; }
+.download-actions { display: flex; gap: 8px; }
+.download-actions button { padding: 8px 16px; border: 1px solid var(--hairline); border-radius: 6px;
+  background: var(--surface); cursor: pointer; font: inherit; }
+.download-actions .primary { background: var(--ink); border-color: var(--ink); color: var(--surface); }
 .sheet-handle { display: none; }
 @media (max-width: 760px) {
   :root { --panel-w: 100vw; }
@@ -255,7 +273,7 @@ body.panel-open .stats { display: none; }
     height: 5px; margin-left: -22px; border-radius: 3px; background: var(--hairline); }
   .sheet-handle:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
   .panel-close { top: 4px; }
-  /* Кнопки — одним рядом; «SVG для печати» на телефоне не нужен (он есть в «Аккаунте»). */
+  /* Кнопки — одним рядом; «Скачать древо» на телефоне — в «Аккаунте», чтобы кнопки влезли в ряд. */
   .controls .print-link { display: none; }
   .controls { flex-wrap: nowrap; }
   /* Шрифт полей не меньше 16 px: иначе iPhone приближает страницу при нажатии на поле. */

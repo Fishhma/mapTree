@@ -1,0 +1,10 @@
+/* Шрифты сайта и файлов для печати — из проекта (лицензия SIL OFL, fonts/OFL-*.txt),
+   а не с Google Fonts: страницы не ходят на чужой сервер, и сайт работает без интернета. */
+@font-face { font-family: "PT Sans"; font-weight: 400; font-style: normal; font-display: swap;
+  src: url("fonts/PT_Sans-Web-Regular.ttf") format("truetype"); }
+@font-face { font-family: "PT Sans"; font-weight: 700; font-style: normal; font-display: swap;
+  src: url("fonts/PT_Sans-Web-Bold.ttf") format("truetype"); }
+@font-face { font-family: "PT Serif"; font-weight: 400; font-style: normal; font-display: swap;
+  src: url("fonts/PT_Serif-Web-Regular.ttf") format("truetype"); }
+@font-face { font-family: "PT Serif"; font-weight: 700; font-style: normal; font-display: swap;
+  src: url("fonts/PT_Serif-Web-Bold.ttf") format("truetype"); }

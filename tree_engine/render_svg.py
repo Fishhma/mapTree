@@ -108,58 +108,51 @@ def rounded_path(points: list[tuple[float, float]], radius: float = CORNER_R,
     return " ".join(d)
 
 
-def render(tree: Tree, layout: Layout, root: str | None = None, title: str = "") -> str:
-    W, H = layout.width + 70, layout.height + (60 if title else 0)
-    dy = 60 if title else 0
-    out = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{W:.0f}" height="{H:.0f}" '
-        f'viewBox="0 0 {W:.0f} {H:.0f}" font-family="PT Sans, Segoe UI, DejaVu Sans, sans-serif">',
-        f'<rect width="100%" height="100%" fill="{COLORS["paper"]}"/>',
-    ]
-    if title:
-        out.append(f'<text x="40" y="44" font-size="26" font-weight="600" fill="{COLORS["ink"]}">{escape(title)}</text>')
-    out.append(f'<g transform="translate(70,{dy})">')
+def render(tree: Tree, layout: Layout, root: str | None = None, title: str = "", subtitle: str = "",
+           background: str | None = None, both_rulers: bool = False) -> str:
+    """Всё древо в SVG. Для печати — с заголовком, белым фоном и номерами поколений с обеих сторон."""
+    from .scene import build_scene
+    scene = build_scene(tree, layout, root, title=title, subtitle=subtitle,
+                        background=background or COLORS["paper"], both_rulers=both_rulers)
+    return svg_from_scene(scene)
 
-    # подписи поколений и полосы рядов
-    for gen, y in sorted(layout.rows.items()):
-        out.append(f'<text x="-58" y="{y + CARD_H / 2 + 4:.0f}" font-size="13" fill="{COLORS["muted"]}">{gen}</text>')
-        out.append(f'<line x1="-30" y1="{y + CARD_H / 2:.0f}" x2="-6" y2="{y + CARD_H / 2:.0f}" '
-                   f'stroke="{COLORS["muted"]}" stroke-width="1"/>')
 
-    # линии
-    for kind, fid, d in line_paths(layout.lines):
-        w = 1.6 if kind == "marriage" else 1.3
-        out.append(f'<path d="{d}" fill="none" stroke="{COLORS["line"]}" stroke-width="{w}" '
-                   f'stroke-linejoin="round" data-family="{escape(fid)}"/>')
-    for u in layout.unions.values():
-        out.append(f'<circle cx="{u.x:.1f}" cy="{u.y:.1f}" r="3.2" fill="{COLORS["line"]}"/>')
+def _svg_text(t) -> str:
+    text = _fit(t.text, t.size, t.max_width) if t.max_width else t.text
+    family = "PT Serif, Georgia, serif" if t.serif else "PT Sans, Segoe UI, DejaVu Sans, sans-serif"
+    anchor = f' text-anchor="{t.anchor}"' if t.anchor != "start" else ""
+    weight = ' font-weight="700"' if t.bold else ""
+    return (f'<text x="{t.x:.1f}" y="{t.y:.1f}"{anchor} font-family="{family}" font-size="{t.size}"{weight} '
+            f'fill="{t.color}">{escape(text)}</text>')
 
-    # карточки
-    for pid, box in layout.boxes.items():
-        p = tree.people[pid]
-        left, top = box.x - CARD_W / 2, box.y
-        accent = COLORS["male"] if p.sex == "M" else COLORS["female"] if p.sex == "F" else COLORS["unknown"]
-        is_root = pid == root
-        out.append(f'<g data-person="{escape(pid)}">')
-        out.append(f'<rect x="{left:.1f}" y="{top:.1f}" width="{CARD_W}" height="{CARD_H}" rx="6" '
-                   f'fill="{COLORS["card"]}" stroke="{COLORS["root"] if is_root else "#cfd6d6"}" '
-                   f'stroke-width="{2.5 if is_root else 1}"/>')
-        out.append(f'<rect x="{left:.1f}" y="{top:.1f}" width="{CARD_W}" height="5" rx="2" fill="{accent}"/>')
-        given = _fit(p.given or "?", 13, CARD_W - 14)
-        lines = [(given, 13, 600)]
-        if p.patronymic:
-            lines.append((_fit(p.patronymic, 11, CARD_W - 14), 11, 400))
-        lines.append((_fit(p.surname or "", 13, CARD_W - 14), 13, 600))
-        ty = top + 24
-        for text, size, weight in lines:
-            if text:
-                out.append(f'<text x="{box.x:.1f}" y="{ty:.1f}" text-anchor="middle" font-size="{size}" '
-                           f'font-weight="{weight}" fill="{COLORS["ink"]}">{escape(text)}</text>')
-            ty += size + 4
-        years = p.years()
-        if years:
-            out.append(f'<text x="{box.x:.1f}" y="{top + CARD_H - 9:.1f}" text-anchor="middle" font-size="11" '
-                       f'fill="{COLORS["muted"]}">{escape(years)}</text>')
-        out.append("</g>")
+
+def svg_from_scene(scene) -> str:
+    """Сцена (tree_engine.scene) → документ SVG."""
+    from .scene import Circle, Path, Rect, Segment, Text
+
+    def shape(item) -> str:
+        if isinstance(item, Rect):
+            stroke = f' stroke="{item.stroke}" stroke-width="{item.width}"' if item.stroke else ""
+            return (f'<rect x="{item.x:.1f}" y="{item.y:.1f}" width="{item.w:.1f}" height="{item.h:.1f}" '
+                    f'rx="{item.r}" fill="{item.fill or "none"}"{stroke}/>')
+        if isinstance(item, Text):
+            return _svg_text(item)
+        if isinstance(item, Path):
+            return (f'<path d="{item.d}" fill="none" stroke="{item.color}" stroke-width="{item.width}" '
+                    f'stroke-linejoin="round"/>')
+        if isinstance(item, Circle):
+            return f'<circle cx="{item.x:.1f}" cy="{item.y:.1f}" r="{item.r}" fill="{item.fill}"/>'
+        if isinstance(item, Segment):
+            return (f'<line x1="{item.x1:.1f}" y1="{item.y1:.1f}" x2="{item.x2:.1f}" y2="{item.y2:.1f}" '
+                    f'stroke="{item.color}" stroke-width="{item.width}"/>')
+        raise TypeError(item)
+
+    w, h = scene.width, scene.height
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{w:.0f}" height="{h:.0f}" viewBox="0 0 {w:.0f} {h:.0f}" '
+           f'font-family="PT Sans, Segoe UI, DejaVu Sans, sans-serif">',
+           f'<rect width="100%" height="100%" fill="{scene.background}"/>']
+    out += [shape(i) for i in scene.frame]
+    out.append(f'<g transform="translate({scene.origin[0]:.0f},{scene.origin[1]:.0f})">')
+    out += [shape(i) for i in scene.items]
     out.append("</g></svg>")
     return "\n".join(out)

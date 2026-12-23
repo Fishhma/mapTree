@@ -23,6 +23,20 @@ msgstr[0] "Осталась %(n)s попытка."
 msgstr[1] "Осталось %(n)s попытки."
 msgstr[2] "Осталось %(n)s попыток."
 
+#: genealogy/views.py:93
+msgid "%(n)s человек"
+msgid_plural "%(n)s человек"
+msgstr[0] "%(n)s человек"
+msgstr[1] "%(n)s человека"
+msgstr[2] "%(n)s человек"
+
+#: genealogy/views.py:94
+msgid "%(n)s поколение"
+msgid_plural "%(n)s поколений"
+msgstr[0] "%(n)s поколение"
+msgstr[1] "%(n)s поколения"
+msgstr[2] "%(n)s поколений"
+
 #: templates/genealogy/account.html:18
 msgid "В древе %(n)s человек."
 msgid_plural "В древе %(n)s человек."

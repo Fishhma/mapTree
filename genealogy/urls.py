@@ -20,6 +20,7 @@ urlpatterns = [
     path("people/<str:code>/materials/<int:source_id>/delete/", views.delete_material_view,
          name="person-delete-material"),
     path("tree.svg", views.tree_svg, name="tree-svg"),
+    path("tree/download/", views.download_tree, name="tree-download"),
     path("api/tree/", views.tree_api, name="tree-api"),
     path("api/people/<int:pk>/", views.person_api, name="person-api"),
     path("api/people/<int:pk>/add/", views.add_relative_api, name="person-add"),

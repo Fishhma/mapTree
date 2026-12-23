@@ -11,7 +11,10 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils.text import capfirst
 from django.utils.translation import get_language
+from django.utils import timezone
+from django.utils.formats import date_format
 from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_POST
@@ -19,9 +22,11 @@ from django.views.i18n import JavaScriptCatalog
 from django.views.static import serve
 
 from tree_engine.model import FuzzyDate, lifespan
-from tree_engine.render_svg import render as render_svg
+from tree_engine.scene import COLORS as SCENE_COLORS
+from tree_engine.scene import build_scene
 
 from .bridge import build_tree, cached_layout, root_id, tree_payload
+from .export import FORMATS, PAPERS, render_file
 from .editing import (EditError, add_material, add_relative, delete_material, delete_person, deletion_summary,
                       error_text, save_key_events)
 from .forms import DATE_HINT, KEY_KINDS, person_forms
@@ -63,18 +68,43 @@ def tree_api(request):
     return JsonResponse(tree_payload(user_tree(request)))
 
 
-def tree_svg(request):
-    """Всё древо одним SVG — для печати."""
+def download_tree(request, fmt=None):
+    """Всё древо файлом для печати и просмотра: PDF (по умолчанию), PNG или SVG.
+
+    ?format=pdf|png|svg, ?paper=fit|a4|a3|a2|a1|a0. Белый фон, заголовок с датой и числом людей,
+    номера поколений с обеих сторон (genealogy/export.py, tree_engine/scene.py).
+    """
+    fmt = fmt or request.GET.get("format", "pdf")
+    paper = request.GET.get("paper", "fit")
+    if fmt not in FORMATS or paper not in PAPERS:
+        return HttpResponse(_("Неизвестный формат или размер листа."), status=400)
     family_tree = user_tree(request)
     tree = build_tree(family_tree)
     root = root_id(family_tree, tree)
     if root is None:
         return HttpResponse(_("Древо пустое"), status=404)
     tree.break_cycles()
-    svg = render_svg(tree, cached_layout(family_tree, tree, root), root=root)
-    response = HttpResponse(svg, content_type="image/svg+xml; charset=utf-8")
-    response["Content-Disposition"] = 'attachment; filename="drevo.svg"'
+    layout = cached_layout(family_tree, tree, root)
+    today = timezone.localdate()
+    title = _("Родословное древо")
+    people, generations = len(layout.boxes), len(layout.rows)
+    subtitle = " · ".join([
+        date_format(today, "j E Y"),
+        ngettext("%(n)s человек", "%(n)s человек", people) % {"n": people},
+        ngettext("%(n)s поколение", "%(n)s поколений", generations) % {"n": generations},
+    ])
+    scene = build_scene(tree, layout, root, title=title, subtitle=subtitle,
+                        background=SCENE_COLORS["white"], both_rulers=True)
+    data, content_type = render_file(scene, fmt, paper, title)
+    response = HttpResponse(data, content_type=content_type)
+    name = f"drevo-{today:%Y-%m-%d}" + ("" if paper == "fit" or fmt == "svg" else f"-{paper}")
+    response["Content-Disposition"] = f'attachment; filename="{name}.{fmt}"'
     return response
+
+
+def tree_svg(request):
+    """Прежний адрес /tree.svg — то же древо для печати в SVG."""
+    return download_tree(request, "svg")
 
 
 def _brief(p: Person | None):
