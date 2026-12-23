@@ -20,7 +20,7 @@ msgid "Язык интерфейса"
 msgstr "Interface language"
 
 #: genealogy/accounts.py:65
-#: templates/genealogy/account.html:33
+#: templates/genealogy/account.html:34
 #: templates/registration/login.html:11
 msgid "Логин"
 msgstr "Username"
@@ -753,7 +753,7 @@ msgstr "Birth of a daughter"
 msgid "Изменения сохранены."
 msgstr "Changes saved."
 
-#: genealogy/views.py:72
+#: genealogy/views.py:71
 msgid "Древо пустое"
 msgstr "The tree is empty"
 
@@ -842,7 +842,7 @@ msgstr "At least 8 characters, not only digits and not too simple."
 #: templates/genealogy/_avatar.html:2
 #: templates/genealogy/_avatar.html:2
 #: templates/genealogy/account.html:3
-#: templates/genealogy/account.html:14
+#: templates/genealogy/account.html:15
 msgid "Аккаунт"
 msgstr "Account"
 
@@ -904,7 +904,7 @@ msgstr "Biography"
 
 #: templates/genealogy/_person_about.html:55
 #: templates/genealogy/_person_materials.html:84
-#: templates/genealogy/account.html:28
+#: templates/genealogy/account.html:29
 msgid "Сохранить"
 msgstr "Save"
 
@@ -1186,71 +1186,71 @@ msgstr "Family Tree"
 msgid "К древу"
 msgstr "Back to the tree"
 
-#: templates/genealogy/account.html:10
+#: templates/genealogy/account.html:11
 msgid "Выйти из аккаунта"
 msgstr "Sign out"
 
-#: templates/genealogy/account.html:22
+#: templates/genealogy/account.html:23
 msgid "Язык"
 msgstr "Language"
 
-#: templates/genealogy/account.html:39
+#: templates/genealogy/account.html:40
 msgid "Сменить логин"
 msgstr "Change username"
 
-#: templates/genealogy/account.html:44
+#: templates/genealogy/account.html:45
 #: templates/registration/login.html:13
 msgid "Пароль"
 msgstr "Password"
 
-#: templates/genealogy/account.html:50
+#: templates/genealogy/account.html:51
 msgid "Сменить пароль"
 msgstr "Change password"
 
-#: templates/genealogy/account.html:55
+#: templates/genealogy/account.html:56
 msgid "Удаление древа и учётной записи"
 msgstr "Delete tree and account"
 
-#: templates/genealogy/account.html:58
+#: templates/genealogy/account.html:59
 msgid "Удалить древо и начать заново"
 msgstr "Delete the tree and start over"
 
-#: templates/genealogy/account.html:69
+#: templates/genealogy/account.html:70
 msgid "Удалить древо"
 msgstr "Delete tree"
 
-#: templates/genealogy/account.html:72
+#: templates/genealogy/account.html:73
 msgid "Древо и так пустое."
 msgstr "The tree is already empty."
 
-#: templates/genealogy/account.html:77
-#: templates/genealogy/account.html:86
+#: templates/genealogy/account.html:78
+#: templates/genealogy/account.html:87
 msgid "Удалить учётную запись"
 msgstr "Delete account"
 
-#: templates/genealogy/account.html:16
+#: templates/genealogy/account.html:17
 msgid "Вы вошли как <strong>%(username)s</strong>."
 msgstr "Signed in as <strong>%(username)s</strong>."
 
-#: templates/genealogy/account.html:17
+#: templates/genealogy/account.html:18
 msgid "В древе %(n)s человек."
 msgid_plural "В древе %(n)s человек."
 msgstr[0] "The tree has %(n)s person."
 msgstr[1] "The tree has %(n)s people."
 
-#: templates/genealogy/account.html:18
+#: templates/genealogy/account.html:19
 msgid "Материалов: %(materials)s."
 msgstr "Materials: %(materials)s."
 
-#: templates/genealogy/account.html:61
+#: templates/genealogy/account.html:62
 msgid "Удалятся все люди, семьи, места и материалы (с файлами). Учётная запись останется, и откроется окно первого входа — можно будет загрузить GEDCOM или начать с нуля. <strong>Вернуть удалённое нельзя.</strong> Перед этим можно сохранить <a href=\"%(svg_url)s\">древо в SVG</a>."
 msgstr "All people, families, places and materials (with their files) will be deleted. Your account stays, and the first-start window opens — you can upload a GEDCOM file or start from scratch. <strong>Deleted data cannot be restored.</strong> You can save <a href=\"%(svg_url)s\">the tree as SVG</a> first."
 
-#: templates/genealogy/account.html:79
+#: templates/genealogy/account.html:80
 msgid "Удалятся учётная запись и всё древо: люди, семьи, места и материалы (с файлами). Войти снова будет нельзя, для новой регистрации понадобится новое приглашение. <strong>Вернуть удалённое нельзя.</strong>"
 msgstr "Your account and the whole tree will be deleted: people, families, places and materials (with their files). You will not be able to sign in again; a new registration needs a new invitation. <strong>Deleted data cannot be restored.</strong>"
 
-#: templates/genealogy/account.html:89
+#: templates/genealogy/account.html:90
 msgid "Вы — единственный администратор сайта, поэтому свою учётную запись удалить нельзя: иначе в админку никто не войдёт. Древо можно очистить выше."
 msgstr "You are the only administrator of the site, so your account cannot be deleted — otherwise nobody could sign in to the admin. You can clear the tree above."
 
@@ -1317,48 +1317,54 @@ msgstr "Close (Esc)"
 msgid "Генеалогическое древо"
 msgstr "Family tree"
 
-#: templates/genealogy/tree.html:21
+#: templates/genealogy/tree.html:23
+#: templates/genealogy/tree.html:23
+#: templates/genealogy/tree.html:24
 msgid "Найти человека"
 msgstr "Find a person"
 
-#: templates/genealogy/tree.html:22
+#: templates/genealogy/tree.html:25
 msgid "Найти человека по имени или номеру"
 msgstr "Find a person by name or number"
 
-#: templates/genealogy/tree.html:28
+#: templates/genealogy/tree.html:31
 msgid "Управление видом"
 msgstr "View controls"
 
-#: templates/genealogy/tree.html:29
+#: templates/genealogy/tree.html:32
 msgid "Отдалить"
 msgstr "Zoom out"
 
-#: templates/genealogy/tree.html:30
+#: templates/genealogy/tree.html:33
 msgid "Приблизить"
 msgstr "Zoom in"
 
-#: templates/genealogy/tree.html:31
+#: templates/genealogy/tree.html:34
 msgid "Показать всё древо"
 msgstr "Show the whole tree"
 
-#: templates/genealogy/tree.html:31
+#: templates/genealogy/tree.html:34
 msgid "Всё древо"
 msgstr "Whole tree"
 
-#: templates/genealogy/tree.html:32
-#: templates/genealogy/tree.html:32
+#: templates/genealogy/tree.html:35
+#: templates/genealogy/tree.html:35
 msgid "Ко мне"
 msgstr "To me"
 
-#: templates/genealogy/tree.html:33
+#: templates/genealogy/tree.html:36
 msgid "Всё древо одним файлом для печати"
 msgstr "The whole tree as one file for printing"
 
-#: templates/genealogy/tree.html:33
+#: templates/genealogy/tree.html:36
 msgid "SVG для печати"
 msgstr "SVG for printing"
 
-#: templates/genealogy/tree.html:44
+#: templates/genealogy/tree.html:42
+msgid "Загрузка древа…"
+msgstr "Loading the tree…"
+
+#: templates/genealogy/tree.html:54
 msgid "Закрыть карточку"
 msgstr "Close card"
 

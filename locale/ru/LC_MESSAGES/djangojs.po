@@ -23,14 +23,14 @@ msgstr[0] "и %(n)s семья."
 msgstr[1] "и %(n)s семьи."
 msgstr[2] "и %(n)s семей."
 
-#: static/genealogy/tree.js:110
+#: static/genealogy/tree.js:112
 msgid "%(n)s человек"
 msgid_plural "%(n)s человек"
 msgstr[0] "%(n)s человек"
 msgstr[1] "%(n)s человека"
 msgstr[2] "%(n)s человек"
 
-#: static/genealogy/tree.js:111
+#: static/genealogy/tree.js:113
 msgid "%(n)s поколение"
 msgid_plural "%(n)s поколений"
 msgstr[0] "%(n)s поколение"

@@ -102,8 +102,10 @@ function draw() {
     const plus = el("g", { class: "card-plus", tabindex: "0", role: "button",
       "aria-label": interpolate(gettext("Добавить родственника: %(name)s"), { name: fullName(p) }, true), "aria-haspopup": "menu" }, g);
     const cx = left + W, cy = b.y;
-    el("circle", { cx, cy, r: 9 }, plus);
-    el("path", { d: `M ${cx - 4} ${cy} H ${cx + 4} M ${cx} ${cy - 4} V ${cy + 4}` }, plus);
+    // Закон Фиттса: видимый кружок крупнее, а зона нажатия ещё больше (прозрачный круг).
+    el("circle", { cx, cy, r: 14, class: "hit" }, plus);
+    el("circle", { cx, cy, r: 12 }, plus);
+    el("path", { d: `M ${cx - 5} ${cy} H ${cx + 5} M ${cx} ${cy - 5} V ${cy + 5}` }, plus);
     cards.set(b.id, g);
   }
   $("stats").textContent = [
@@ -115,6 +117,8 @@ function draw() {
 // ---------- вид: перемещение и масштаб ----------
 function apply() {
   world.setAttribute("transform", `translate(${view.x} ${view.y}) scale(${view.k})`);
+  // На общем виде «+» меньше пальца — прячем; добавить родственника можно из панели человека.
+  svg.classList.toggle("far", view.k < 0.45);
   ruler.replaceChildren();
   if (!data) return;            // окно изменило размер, пока древо ещё грузится
   const H = data.card.h;
@@ -125,12 +129,75 @@ function apply() {
   }
 }
 
+let zoomAnchor = null;      // точка экрана, вокруг которой масштабировали в последний раз
+let zoomSettleTimer = 0;
 function zoomAt(factor, sx, sy) {
-  const k = Math.min(3, Math.max(0.05, view.k * factor));
+  if (!data) return;
+  cancelAnimationFrame(settleFrame);
+  const kmin = minScale();
+  let k = Math.min(3, view.k * factor);
+  // Меньше предела — с сопротивлением (не дальше ¾ предела), после остановки пружинит обратно.
+  if (k < kmin) k = kmin * (0.75 + 0.25 * Math.max(0, k / kmin));
   view.x = sx - (sx - view.x) * (k / view.k);
   view.y = sy - (sy - view.y) * (k / view.k);
   view.k = k;
+  zoomAnchor = { x: sx, y: sy };
   apply();
+  clearTimeout(zoomSettleTimer);
+  zoomSettleTimer = setTimeout(settle, 160);    // колесо крутится — ждём, пока остановится
+}
+
+// ---------- «резинка»: древо нельзя потерять ни сдвигом, ни масштабом ----------
+// Древо всегда занимает хотя бы половину окна (по каждой оси; если оно меньше — видно целиком),
+// и его нельзя уменьшить так, чтобы оно стало меньше половины окна. За этими границами
+// древо тянется с сопротивлением, а после отпускания мягко возвращается.
+const HEADER = 64;
+// Ширина видимой части: на телефоне панель закрывает всё — тогда считаем по окну.
+const areaWidth = () => (visibleWidth() < 200 ? innerWidth : visibleWidth());
+const areaHeight = () => innerHeight - HEADER;
+
+// Наименьший масштаб: древо не меньше половины окна по ширине или по высоте.
+function minScale() {
+  return Math.min(1, 0.5 * Math.min(areaWidth() / data.width, areaHeight() / data.height));
+}
+
+function limits(k = view.k) {
+  const w = data.width * k, hgt = data.height * k;
+  const mx = Math.min(w, areaWidth() * 0.5), my = Math.min(hgt, areaHeight() * 0.5);
+  return { xmin: mx - w, xmax: areaWidth() - mx, ymin: HEADER + my - hgt, ymax: innerHeight - my };
+}
+const RUBBER = 140;
+function rubber(value, min, max) {
+  if (value < min) return min - RUBBER * (1 - 1 / ((min - value) / RUBBER + 1));
+  if (value > max) return max + RUBBER * (1 - 1 / ((value - max) / RUBBER + 1));
+  return value;
+}
+let settleFrame = 0;
+function settle() {
+  if (!data) return;
+  // Сначала масштаб — не меньше предела, вокруг той же точки экрана; потом сдвиг — в границы.
+  const k = Math.max(view.k, minScale());
+  const a = zoomAnchor || { x: areaWidth() / 2, y: innerHeight / 2 };
+  let x = a.x - (a.x - view.x) * (k / view.k);
+  let y = a.y - (a.y - view.y) * (k / view.k);
+  const { xmin, xmax, ymin, ymax } = limits(k);
+  x = Math.min(Math.max(x, xmin), xmax);
+  y = Math.min(Math.max(y, ymin), ymax);
+  const target = { x, y, k };
+  if (Math.abs(target.x - view.x) < 0.5 && Math.abs(target.y - view.y) < 0.5 && target.k === view.k) return;
+  cancelAnimationFrame(settleFrame);
+  const start = { ...view };
+  const t0 = performance.now();
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const step = (now) => {
+    const t = reduce ? 1 : Math.min(1, (now - t0) / 320);
+    const e = 1 - (1 - t) ** 3;
+    view = { x: start.x + (target.x - start.x) * e, y: start.y + (target.y - start.y) * e,
+             k: start.k + (target.k - start.k) * e };
+    apply();
+    if (t < 1) settleFrame = requestAnimationFrame(step);
+  };
+  settleFrame = requestAnimationFrame(step);
 }
 
 function visibleWidth() {
@@ -138,6 +205,8 @@ function visibleWidth() {
 }
 
 function fitAll() {
+  cancelAnimationFrame(settleFrame);
+  clearTimeout(zoomSettleTimer);
   const pad = 60;
   const k = Math.min((visibleWidth() - pad * 2) / data.width, (innerHeight - 140) / data.height, 1.2);
   view = { k, x: (visibleWidth() - data.width * k) / 2, y: 80 + (innerHeight - 120 - data.height * k) / 2 };
@@ -147,6 +216,8 @@ function fitAll() {
 function centerOn(id, k = Math.max(view.k, 0.9)) {
   const b = boxes.get(id);
   if (!b) return;
+  cancelAnimationFrame(settleFrame);
+  clearTimeout(zoomSettleTimer);
   const target = { k, x: visibleWidth() / 2 - b.x * k, y: innerHeight / 2 - (b.y + data.card.h / 2) * k };
   const start = { ...view };
   const t0 = performance.now();
@@ -165,29 +236,39 @@ function centerOn(id, k = Math.max(view.k, 0.9)) {
 let drag = null;
 svg.addEventListener("pointerdown", (e) => {
   closeAddMenu();
-  drag = { sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y, moved: false };
+  cancelAnimationFrame(settleFrame);
+  clearTimeout(zoomSettleTimer);
+  // Палец дрожит сильнее мыши: касание считается нажатием, только если сдвиг меньше 10 px.
+  drag = { sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y, moved: false, t0: performance.now(),
+           slop: e.pointerType === "touch" ? 10 : 4 };
   svg.setPointerCapture(e.pointerId);
 });
 svg.addEventListener("pointermove", (e) => {
-  if (!drag) return;
+  if (!drag || !data) return;
   const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
-  if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+  if (!drag.moved && Math.hypot(dx, dy) < drag.slop) return;
   drag.moved = true;
   svg.classList.add("dragging");
-  view.x = drag.vx + dx;
-  view.y = drag.vy + dy;
+  const { xmin, xmax, ymin, ymax } = limits();
+  view.x = rubber(drag.vx + dx, xmin, xmax);
+  view.y = rubber(drag.vy + dy, ymin, ymax);
   apply();
 });
+svg.addEventListener("pointercancel", () => { drag = null; svg.classList.remove("dragging"); settle(); });
 svg.addEventListener("pointerup", (e) => {
   const wasClick = drag && !drag.moved;
+  const quick = drag && performance.now() - drag.t0 < 500;
   drag = null;
   svg.classList.remove("dragging");
-  if (!wasClick) return;
+  if (!wasClick) { settle(); return; }
   const target = document.elementFromPoint(e.clientX, e.clientY);
   const plus = target?.closest(".card-plus");
   if (plus) { openAddMenu(plus.closest(".card").dataset.id, plus); return; }
   const card = target?.closest(".card");
-  if (card) select(card.dataset.id);
+  if (card) { select(card.dataset.id); return; }
+  // Короткое нажатие на пустое место — закрыть карточку и снять акцент. Но не форму «+»:
+  // там может быть уже введённый текст.
+  if (quick && selected && !panelBody.querySelector(".add-form")) closePanel();
 });
 svg.addEventListener("wheel", (e) => {
   e.preventDefault();
@@ -215,20 +296,37 @@ document.addEventListener("keydown", (e) => {
 $("zoom-in").onclick = () => zoomAt(1.25, visibleWidth() / 2, innerHeight / 2);
 $("zoom-out").onclick = () => zoomAt(0.8, visibleWidth() / 2, innerHeight / 2);
 $("fit").onclick = fitAll;
-$("to-root").onclick = () => data.root && select(data.root);
-addEventListener("resize", apply);
+$("to-root").onclick = () => data?.root && select(data.root);
+addEventListener("resize", () => {
+  apply();
+  updateSearchMode();
+  clearTimeout(zoomSettleTimer);
+  zoomSettleTimer = setTimeout(settle, 200);     // окно стало другим — границы тоже
+});
+
+// Ссылка вида /#P0005, вставленная в уже открытую страницу, тоже открывает человека.
+addEventListener("hashchange", () => {
+  const found = data && Object.entries(data.people).find(([, p]) => "#" + p.code === location.hash);
+  if (found && found[0] !== selected) select(found[0]);
+});
 
 // ---------- выделение ----------
+// Выбранный человек и его родные — родители, братья и сёстры, супруги, дети — остаются яркими,
+// остальное древо приглушается: в древе на сотни людей так видно, где чья семья.
 function highlight(id) {
-  world.querySelectorAll(".hl").forEach((n) => n.classList.remove("hl"));
+  world.querySelectorAll(".hl, .near").forEach((n) => n.classList.remove("hl", "near"));
   world.querySelectorAll(".card.selected").forEach((n) => n.classList.remove("selected"));
+  world.classList.toggle("focus", Boolean(id));
   if (!id) return;
   cards.get(id)?.classList.add("selected");
   const p = data.people[id];
   const fams = [...p.families, p.parent_family].filter(Boolean);
+  const near = new Set([id]);
   for (const f of fams) {
     world.querySelectorAll(`[data-family="${CSS.escape(f)}"]`).forEach((n) => n.classList.add("hl"));
+    for (const pid of [...data.families[f].partners, ...data.families[f].children]) near.add(pid);
   }
+  for (const pid of near) cards.get(pid)?.classList.add("near");
 }
 
 // Ответ сервера → JSON; при ошибке — исключение с понятным текстом от сервера (например,
@@ -259,24 +357,44 @@ async function select(id, { center = true } = {}) {
   history.replaceState(null, "", "#" + data.people[id].code);
   openPanel();
   if (center) centerOn(id);
-  panelBody.replaceChildren(h("p", { class: "p-empty" }, gettext("Загрузка…")));
+  showPanelSkeleton(id);
   try {
     const person = await readJSON(await fetch(`/api/people/${id}/`));
-    if (ticket === panelTicket) renderPanel(person);
+    if (ticket === panelTicket) { renderPanel(person); panel.removeAttribute("aria-busy"); }
   } catch (err) {
     if (ticket !== panelTicket) return;
-    panelBody.replaceChildren(h("p", { class: "p-empty" },
-      err.fromServer ? err.message : gettext("Не удалось загрузить карточку. Обновите страницу.")));
+    panel.removeAttribute("aria-busy");
+    panelBody.replaceChildren(h("div", { class: "p-error" },
+      h("p", {}, err.fromServer ? err.message : gettext("Не удалось загрузить карточку.")),
+      err.status === 401 ? null
+        : h("button", { type: "button", onclick: () => select(id, { center: false }) }, gettext("Повторить"))));
   }
+}
+
+// Заглушка карточки: имя и годы уже известны из древа, остальное — серые полосы,
+// которые сменяются содержимым, как только оно придёт.
+function showPanelSkeleton(id) {
+  const p = data.people[id];
+  panel.setAttribute("aria-busy", "true");
+  const bars = (n) => Array.from({ length: n }, (_x, i) => h("span", { class: "sk-bar", style: `width:${88 - (i % 3) * 18}%` }));
+  panelBody.replaceChildren(
+    h("div", { class: "p-head" }, h("span", { class: `p-sex ${p.sex}` }),
+      h("div", {}, h("h2", { class: "p-name" }, fullName(p)),
+        h("p", { class: "p-meta" }, [p.code, p.years].filter(Boolean).join(" · ")))),
+    h("div", { class: "skeleton" }, h("span", { class: "visually-hidden" }, gettext("Загрузка…")),
+      h("span", { class: "sk-title" }), bars(4), h("span", { class: "sk-title" }), bars(5), h("span", { class: "sk-title" }), bars(3)));
 }
 
 function openPanel() {
   panel.hidden = false;
   document.body.classList.add("panel-open");
+  updateSearchMode();
 }
 function closePanel() {
   panel.hidden = true;
+  panel.removeAttribute("aria-busy");
   document.body.classList.remove("panel-open");
+  updateSearchMode();
   selected = null;
   highlight(null);
   history.replaceState(null, "", location.pathname);
@@ -313,7 +431,10 @@ function renderPanel(p) {
           p.surname ? h("span", {}, " ", p.surname) : null),
         h("p", { class: "p-meta" }, [p.code, p.years, p.sex_label].filter(Boolean).join(" · ")))),
     // Правка и удаление — только на отдельной странице человека (защита от случайных изменений).
-    h("div", { class: "p-actions" }, h("a", { href: p.details_url }, gettext("Изменить"))),
+    h("div", { class: "p-actions" },
+      h("a", { href: p.details_url }, gettext("Изменить")),
+      h("button", { type: "button", class: "p-add", "aria-haspopup": "menu",
+        onclick: (e) => openAddMenu(String(p.id), e.currentTarget) }, gettext("Добавить родственника"))),
     section(gettext("Ключевые сведения"), h("dl", { class: "facts" }, p.key.flatMap((e) => [
       h("dt", {}, e.label),
       h("dd", {}, e.date || (e.place ? "" : "—"), e.place ? h("span", { class: "place" }, e.place) : null),
@@ -430,6 +551,7 @@ function spouseChoices(id) {
 function showAddForm(id, relation) {
   selected = id;
   panelTicket++;
+  panel.removeAttribute("aria-busy");
   highlight(id);
   openPanel();
   const person = data.people[id];
@@ -518,7 +640,7 @@ function csrfToken() {
 const searchInput = $("search");
 const results = $("search-results");
 let active = -1;
-function runSearch() {
+function runSearch({ list = true } = {}) {
   const q = fold(searchInput.value.trim());
   world.querySelectorAll(".card.found").forEach((n) => n.classList.remove("found"));
   results.replaceChildren();
@@ -541,11 +663,12 @@ function runSearch() {
       h("span", {}, fullName(p)), h("small", {}, [p.years, p.code].filter(Boolean).join(" · "))));
   }
   if (!hits.length) results.append(h("li", {}, h("small", {}, gettext("Никого не найдено"))));
-  results.hidden = false;
+  results.hidden = !list;
 }
 function pick(id) {
   results.hidden = true;
   searchInput.blur();
+  if (searchBox.classList.contains("compact")) setSearchOpen(false);   // узкое окно: поле не закрывает шапку
   select(id);
 }
 searchInput.addEventListener("input", runSearch);
@@ -566,22 +689,48 @@ searchInput.addEventListener("keydown", (e) => {
 });
 
 // ---------- запуск ----------
-async function loadTree() {
-  data = await readJSON(await fetch("/api/tree/"));
-  draw();
+// Древо, показанное в прошлый раз, хранится в браузере (у каждого пользователя своё; при выходе
+// стирается). При открытии оно рисуется сразу, а свежее с сервера подменяет его, если что-то изменилось.
+const CACHE_KEY = `maptree:tree:${document.body.dataset.user}`;
+let shownText = null;
+let viewReady = false;      // вид ещё ни разу не подгоняли под древо (на экране ничего или пустое древо)
+let treeRequest = 0;        // номер последнего запроса древа
+let shownRequest = -1;      // номер запроса, чей ответ сейчас на экране (сохранённое в браузере — 0)
+
+function readCache() {
+  try { return localStorage.getItem(CACHE_KEY); } catch { return null; }
+}
+function writeCache(text) {
+  try { localStorage.setItem(CACHE_KEY, text); } catch { /* места нет или запрещено — не страшно */ }
 }
 
-async function init() {
-  try {
-    await loadTree();
-  } catch (err) {
-    showMessage(err.fromServer ? err.message : gettext("Не удалось загрузить древо. Проверьте, что сервер запущен."));
-    return;
-  }
-  if (!data.boxes.length) {
-    showMessage(gettext("Древо пока пустое."));
-    return;
-  }
+async function fetchTree() {
+  const res = await fetch("/api/tree/");
+  const text = await res.text();
+  let body = null;
+  try { body = JSON.parse(text); } catch { /* не JSON — ниже ошибка */ }
+  if (!res.ok || !body) throw new ServerError(body?.error, res.status);
+  return { text, body };
+}
+
+// Нарисовать древо, сохранив, куда пользователь смотрит и кто выбран.
+function show(text, body) {
+  data = body;
+  shownText = text;
+  draw();
+  $("loading").hidden = true;
+  $("message").hidden = true;
+  if (selected && data.people[selected]) highlight(selected);
+  else if (selected) closePanel();
+  if (searchInput.value.trim()) runSearch({ list: document.activeElement === searchInput });
+  if (!data.boxes.length) showMessage(gettext("Древо пока пустое."));
+  else if (!viewReady) { viewReady = true; firstView(); }   // например, после первого входа: было пустое древо
+  else apply();
+  showProblems(data.problems);
+  for (const w of data.warnings) console.warn("Древо:", w);
+}
+
+function firstView() {
   const fromHash = Object.entries(data.people).find(([, p]) => "#" + p.code === location.hash);
   if (fromHash) {
     openPanel();
@@ -590,27 +739,109 @@ async function init() {
   } else {
     fitAll();
   }
-  for (const w of data.warnings) console.warn("Древо:", w);
-  showProblems(data.problems);
+}
+
+// Ответы могут прийти не по порядку (запрос при открытии ещё идёт, а форма «+» уже запросила
+// свежее древо): запоздавший старый ответ не подменяет более новый и не попадает в сохранённое.
+async function loadTree() {
+  const request = ++treeRequest;
+  const { text, body } = await fetchTree();
+  if (request < shownRequest) return;
+  shownRequest = request;
+  writeCache(text);
+  if (text !== shownText) show(text, body);
+}
+
+async function init() {
+  const cached = data ? null : readCache();
+  if (cached) {
+    try {
+      show(cached, JSON.parse(cached));
+      shownRequest = 0;
+    } catch {
+      // сохранённое повреждено или от старой версии — забыть и ждать свежее
+      try { localStorage.removeItem(CACHE_KEY); } catch { /* нет доступа — не страшно */ }
+      data = null; shownText = null; viewReady = false;
+      world.replaceChildren();
+      $("loading").hidden = false;
+    }
+  }
+  try {
+    await loadTree();
+    hideStatus();
+  } catch (err) {
+    $("loading").hidden = true;
+    const text = err.fromServer ? err.message : gettext("Не удалось загрузить древо. Проверьте, что сервер запущен.");
+    const retry = err.status === 401 ? null : init;
+    if (data) showStatus(gettext("Показано сохранённое древо: свежее не загрузилось."), retry);
+    else showMessage(text, retry);
+  }
 }
 
 // Ошибки в данных (например, цикл в предках): древо показано без ошибочной связи, а здесь — где искать.
+let dismissedProblems = null;
 function showProblems(problems) {
   const box = $("problems");
-  box.hidden = !problems?.length;
+  const key = JSON.stringify(problems || []);
+  box.hidden = !problems?.length || key === dismissedProblems;
   if (box.hidden) return;
   box.replaceChildren(
     h("strong", {}, gettext("Ошибки в данных")),
     h("ul", {}, problems.map((p) => h("li", {}, p))),
     h("button", { type: "button", class: "problems-close", "aria-label": gettext("Скрыть"),
-      onclick: () => { box.hidden = true; } }, "×"));
+      onclick: () => { box.hidden = true; dismissedProblems = key; } }, "×"));
 }
 
-function showMessage(text) {
+function retryButton(retry) {
+  return h("button", { type: "button", class: "retry", onclick: () => { hideStatus(); $("message").hidden = true;
+    if (!data) $("loading").hidden = false; retry(); } }, gettext("Повторить"));
+}
+
+function showMessage(text, retry = null) {
   const m = $("message");
-  m.textContent = text;
+  m.replaceChildren(h("span", {}, text), retry ? retryButton(retry) : null);
   m.hidden = false;
   return m;
 }
+
+// Небольшая строка состояния внизу: древо на экране есть, но с сервером что-то не так.
+function showStatus(text, retry = null) {
+  const s = $("status");
+  s.replaceChildren(h("span", {}, text), retry ? retryButton(retry) : null);
+  s.hidden = false;
+}
+function hideStatus() {
+  $("status").hidden = true;
+}
+
+// ---------- поиск в узком окне: лупа вместо поля ----------
+// Если поле поиска не помещается рядом с кнопками, вместо него — значок; по нажатию поле
+// разворачивается поверх шапки, а когда пустое и без фокуса — сворачивается обратно.
+const searchBox = $("search-box");
+const searchToggle = $("search-toggle");
+function updateSearchMode() {
+  const controls = document.querySelector(".controls");
+  const phone = matchMedia("(max-width: 760px)").matches;
+  const title = document.querySelector(".title").offsetWidth;
+  const need = 56 + title + 16 + 260 + 24 + (phone ? 0 : controls.offsetWidth + 16);
+  const compact = need > visibleWidth();
+  searchBox.classList.toggle("compact", compact);
+  if (!compact) setSearchOpen(false);
+}
+function setSearchOpen(open) {
+  searchBox.classList.toggle("open", open);
+  document.body.classList.toggle("search-open", open);
+  searchToggle.setAttribute("aria-expanded", String(open));
+  if (open) { searchInput.focus(); searchInput.select(); }
+}
+searchToggle.addEventListener("click", () => setSearchOpen(!searchBox.classList.contains("open")));
+searchInput.addEventListener("blur", () => setTimeout(() => {
+  if (searchBox.classList.contains("compact") && !searchInput.value.trim()) setSearchOpen(false);
+}, 150));
+searchInput.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && searchBox.classList.contains("compact")) { setSearchOpen(false); searchToggle.focus(); }
+});
+new ResizeObserver(updateSearchMode).observe(document.querySelector(".controls"));
+updateSearchMode();
 
 init();

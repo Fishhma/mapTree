@@ -39,8 +39,10 @@ button, .button, input { font: inherit; color: inherit; }
 /* «+» на карточке и меню добавления родственника */
 .card-plus { cursor: pointer; }
 .card-plus circle { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+.card-plus .hit { fill: transparent; stroke: none; }      /* зона нажатия больше видимого кружка */
+.far .card-plus { display: none; }                         /* на общем виде «+» не попасть — он в панели */
 .card-plus path { stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; }
-.card-plus:hover circle, .card-plus:focus-visible circle { fill: var(--ink); stroke: var(--ink); }
+.card-plus:hover circle:not(.hit), .card-plus:focus-visible circle:not(.hit) { fill: var(--ink); stroke: var(--ink); }
 .card-plus:hover path, .card-plus:focus-visible path { stroke: var(--surface); }
 .card-plus:focus { outline: none; }
 
@@ -56,6 +58,12 @@ button, .button, input { font: inherit; color: inherit; }
 .link.hl { stroke: var(--gold); stroke-width: 2.6; }
 .union.hl { fill: var(--gold); }
 
+/* Акцент на выбранном: он и его родные — ярко, остальное древо приглушено. */
+.card, .link, .union { transition: opacity .2s; }
+#world.focus .card:not(.near) { opacity: .3; }
+#world.focus .link:not(.hl), #world.focus .union:not(.hl) { opacity: .25; }
+#world.focus .card.found { opacity: 1; }                   /* найденное поиском не гасим */
+
 /* линейка поколений слева — всегда на экране */
 .ruler { position: absolute; left: 0; top: 0; bottom: 0; width: 44px; pointer-events: none;
   background: linear-gradient(to right, var(--paper) 60%, transparent); }
@@ -66,9 +74,22 @@ button, .button, input { font: inherit; color: inherit; }
 .stage::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 64px; z-index: 1;
   pointer-events: none; background: linear-gradient(var(--paper) 72%, rgb(238 241 238 / 0)); }
 .bar, .controls { z-index: 2; }
+body.search-open .bar { z-index: 7; }        /* развёрнутый поиск — поверх кнопок */
 .bar { position: absolute; top: 14px; left: 56px; display: flex; align-items: center; gap: 16px; }
 .title { margin: 0; font: 700 22px var(--serif); letter-spacing: .01em; }
 .search { position: relative; }
+/* Лупа вместо поля, когда поле не помещается рядом с кнопками (класс .compact ставит tree.js). */
+.search-toggle { display: none; width: 34px; height: 34px; padding: 6px; border: 1px solid var(--hairline);
+  border-radius: 6px; background: var(--surface); color: var(--ink); cursor: pointer; }
+.search-toggle svg { display: block; width: 100%; height: 100%; }
+.search-toggle:hover { border-color: var(--line); }
+.search-toggle:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.search.compact .search-toggle { display: block; }
+.search.compact input { display: none; }
+.search.compact.open input { display: block; position: fixed; top: 14px; left: 56px; z-index: 6;
+  width: calc(100vw - 56px - 16px); max-width: 420px; box-shadow: 0 6px 18px rgb(29 42 48 / .14); }
+body.panel-open .search.compact.open input { width: calc(100vw - var(--panel-w) - 56px - 16px); }
+.search.compact.open .search-results { position: fixed; top: 54px; left: 56px; width: min(420px, calc(100vw - 72px)); }
 .search input { width: 260px; padding: 7px 12px; border: 1px solid var(--hairline); border-radius: 6px;
   background: var(--surface); outline: none; }
 .search input:focus { border-color: var(--line); }
@@ -97,6 +118,29 @@ body.panel-open .stats { display: none; }
 
 .message { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); margin: 0;
   max-width: 460px; text-align: center; color: var(--muted); }
+.message .retry { display: block; margin: 12px auto 0; }
+.retry { padding: 6px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface);
+  cursor: pointer; }
+.retry:hover { border-color: var(--ink); }
+.retry:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.status { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 3;
+  display: flex; align-items: center; gap: 12px; max-width: calc(100% - 32px); padding: 8px 10px 8px 16px;
+  border: 1px solid var(--hairline); border-radius: 8px; background: var(--surface); color: var(--muted);
+  font-size: 14px; box-shadow: 0 4px 16px rgb(29 42 48 / .12); }
+.status[hidden] { display: none; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  white-space: nowrap; }
+
+/* Первая загрузка: силуэт древа вместо пустого экрана. */
+.loading { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid;
+  gap: 34px; justify-items: center; pointer-events: none; }
+.loading[hidden] { display: none; }
+.ghost-row { display: flex; gap: 22px; }
+.ghost-row i { display: block; width: 110px; height: 62px; border-radius: 6px; background: var(--surface);
+  border-top: 4px solid var(--hairline); animation: ghost 1.4s ease-in-out infinite; }
+.ghost-row:nth-child(3) i { animation-delay: .15s; }
+.ghost-row:nth-child(4) i { animation-delay: .3s; }
+@keyframes ghost { 50% { opacity: .45; } }
 .toast { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 3; margin: 0;
   padding: 10px 16px; border-radius: 6px; background: var(--ink); color: var(--surface);
   animation: toast-out .4s 4s forwards; }
@@ -130,6 +174,18 @@ body.panel-open .stats { display: none; }
 .p-actions a, .p-actions button, .p-actions span { padding: 6px 12px; border: 1px solid var(--hairline); border-radius: 6px;
   background: var(--surface); text-decoration: none; cursor: pointer; font-size: 14px; }
 .p-actions a { color: var(--ink); }
+.p-actions .p-add { background: var(--surface); cursor: pointer; font: inherit; font-size: 14px; }
+.p-actions .p-add:hover { border-color: var(--line); }
+
+/* Заглушка карточки, пока сведения грузятся. */
+.skeleton { display: grid; gap: 9px; margin-top: 22px; }
+.sk-title, .sk-bar { display: block; height: 12px; border-radius: 4px; background: var(--paper);
+  animation: ghost 1.4s ease-in-out infinite; }
+.sk-title { width: 45%; height: 15px; margin-top: 14px; background: var(--hairline); }
+.p-error { margin-top: 18px; color: var(--muted); }
+.p-error p { margin: 0 0 10px; }
+.p-error button { padding: 6px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface);
+  cursor: pointer; }
 .p-actions a:hover { border-color: var(--line); }
 
 .p-section { margin-top: 24px; }
@@ -188,7 +244,7 @@ body.panel-open .stats { display: none; }
   .controls { top: auto; bottom: 14px; right: 12px; left: 52px; flex-wrap: wrap; }
   body.panel-open .controls { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
 /* ---------- окно первого входа (древо пустое) ---------- */
 .start { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px;

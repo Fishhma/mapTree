@@ -17,11 +17,10 @@ from django.views.decorators.http import require_POST
 from django.views.i18n import JavaScriptCatalog
 from django.views.static import serve
 
-from tree_engine.layout import compute_layout
 from tree_engine.model import FuzzyDate, lifespan
 from tree_engine.render_svg import render as render_svg
 
-from .bridge import build_tree, root_id, tree_payload
+from .bridge import build_tree, cached_layout, root_id, tree_payload
 from .editing import (EditError, add_material, add_relative, delete_material, delete_person, deletion_summary,
                       error_text, save_key_events)
 from .forms import DATE_HINT, person_forms
@@ -70,7 +69,8 @@ def tree_svg(request):
     root = root_id(family_tree, tree)
     if root is None:
         return HttpResponse(_("Древо пустое"), status=404)
-    svg = render_svg(tree, compute_layout(tree, root), root=root)
+    tree.break_cycles()
+    svg = render_svg(tree, cached_layout(family_tree, tree, root), root=root)
     response = HttpResponse(svg, content_type="image/svg+xml; charset=utf-8")
     response["Content-Disposition"] = 'attachment; filename="drevo.svg"'
     return response

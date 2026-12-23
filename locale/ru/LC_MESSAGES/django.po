@@ -23,7 +23,7 @@ msgstr[0] "Осталась %(n)s попытка."
 msgstr[1] "Осталось %(n)s попытки."
 msgstr[2] "Осталось %(n)s попыток."
 
-#: templates/genealogy/account.html:17
+#: templates/genealogy/account.html:18
 msgid "В древе %(n)s человек."
 msgid_plural "В древе %(n)s человек."
 msgstr[0] "В древе %(n)s человек."

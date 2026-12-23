@@ -1,11 +1,25 @@
 """Мост между базой данных и ядром: БД → tree_engine.Tree → раскладка."""
 from __future__ import annotations
 
+import hashlib
+import json
+from pathlib import Path
+
+from django.core.cache import cache
+from django.utils.translation import get_language
+
+import tree_engine
 from tree_engine import model as engine
 from tree_engine.layout import CARD_H, CARD_W, compute_layout
 from tree_engine.render_svg import line_paths
 
 from .models import Event, Family, FamilyTree, Person
+
+# Версия ядра — отпечаток его исходного кода: изменился алгоритм → старые раскладки из кэша
+# просто перестают совпадать по ключу, вручную ничего чистить не нужно.
+ENGINE_VERSION = hashlib.sha1(b"".join(
+    p.read_bytes() for p in sorted(Path(tree_engine.__file__).parent.glob("*.py")))).hexdigest()[:12]
+LAYOUT_CACHE_SECONDS = 7 * 24 * 3600
 
 
 def build_tree(family_tree: FamilyTree) -> engine.Tree:
@@ -46,6 +60,35 @@ def root_id(family_tree: FamilyTree, tree: engine.Tree) -> str | None:
     return next(iter(tree.people), None)
 
 
+def layout_key(family_tree: FamilyTree, tree: engine.Tree, root: str) -> str:
+    """Ключ кэша раскладки — отпечаток всего, от чего она зависит.
+
+    Связи, пол, порядок детей и даты рождения (по ним сортируются дети) задают геометрию,
+    имена и язык — тексты предупреждений. Места, материалы, заметки, прочие события
+    раскладку не меняют: их правка (самая частая) берёт готовую раскладку из кэша.
+    """
+    shape = [
+        root, get_language(),
+        [(pid, p.given, p.patronymic, p.surname, p.sex, p.parent_family, p.families, p.birth_key)
+         for pid, p in sorted(tree.people.items())],
+        [(fid, f.partners, f.children) for fid, f in sorted(tree.families.items())],
+    ]
+    digest = hashlib.sha1(json.dumps(shape, ensure_ascii=False, default=str).encode()).hexdigest()
+    return f"maptree:layout:{ENGINE_VERSION}:{family_tree.pk}:{digest}"
+
+
+def cached_layout(family_tree: FamilyTree, tree: engine.Tree, root: str):
+    """Раскладка из кэша, а если её там нет — посчитать и запомнить (на 500 людях это секунды).
+
+    Связи, замыкающие цикл в предках, к этому моменту уже убраны (tree.break_cycles)."""
+    key = layout_key(family_tree, tree, root)
+    layout = cache.get(key)
+    if layout is None:
+        layout = compute_layout(tree, root)
+        cache.set(key, layout, LAYOUT_CACHE_SECONDS)
+    return layout
+
+
 def tree_payload(family_tree: FamilyTree) -> dict:
     """Всё, что нужно браузеру для отрисовки: люди, координаты, линии."""
     tree = build_tree(family_tree)
@@ -55,7 +98,7 @@ def tree_payload(family_tree: FamilyTree) -> dict:
                 "width": 800, "height": 400, "card": {"w": CARD_W, "h": CARD_H},
                 "root": None, "warnings": [], "problems": []}
     problems = tree.break_cycles()       # ошибки в данных, которые пользователь должен увидеть
-    layout = compute_layout(tree, root)
+    layout = cached_layout(family_tree, tree, root)
     codes = dict(Person.objects.filter(tree=family_tree).values_list("pk", "code"))
     people = {}
     for pid, p in tree.people.items():

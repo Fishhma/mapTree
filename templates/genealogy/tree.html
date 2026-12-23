@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700&family=PT+Serif:wght@400;700&display=swap">
   <link rel="stylesheet" href="{% static 'genealogy/tree.css' %}">
 </head>
-<body>
+<body data-user="{{ request.user.pk }}">
   <main class="stage" id="stage">
     <svg id="canvas" class="canvas" aria-label="{% translate 'Генеалогическое древо' %}">
       <g id="world"></g>
@@ -17,7 +17,10 @@
 
     <header class="bar">
       <h1 class="title">{% translate "Древо" %}</h1>
-      <div class="search">
+      <div class="search" id="search-box">
+        {# В узком окне вместо поля — лупа: поле разворачивается по нажатию (не налезает на кнопки). #}
+        <button type="button" class="search-toggle" id="search-toggle" aria-controls="search" aria-expanded="false"
+                aria-label="{% translate 'Найти человека' %}" title="{% translate 'Найти человека' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
         <input id="search" type="search" placeholder="{% translate 'Найти человека' %}" autocomplete="off"
                aria-label="{% translate 'Найти человека по имени или номеру' %}">
         <ul id="search-results" class="search-results" hidden></ul>
@@ -34,16 +37,25 @@
       {% include "genealogy/_avatar.html" %}
     </nav>
 
+    {# Пока древо грузится впервые — силуэт древа вместо пустого экрана. #}
+    <div class="loading" id="loading" role="status">
+      <span class="visually-hidden">{% translate "Загрузка древа…" %}</span>
+      <div class="ghost-row"><i></i><i></i></div>
+      <div class="ghost-row"><i></i><i></i><i></i><i></i></div>
+      <div class="ghost-row"><i></i><i></i><i></i></div>
+    </div>
     <p class="message" id="message" hidden></p>
+    <div class="status" id="status" role="status" hidden></div>
     <div class="problems" id="problems" role="status" hidden></div>
     {% for m in messages %}<p class="toast" role="status">{{ m }}</p>{% endfor %}
-    <div class="add-menu" id="add-menu" role="menu" hidden></div>
   </main>
 
   <aside class="panel" id="panel" aria-live="polite" hidden>
     <button type="button" class="panel-close" id="panel-close" aria-label="{% translate 'Закрыть карточку' %}">×</button>
     <div id="panel-body"></div>
   </aside>
+  {# Меню «+» — вне холста и панели: открывается и с карточки, и из панели, поверх обоих. #}
+  <div class="add-menu" id="add-menu" role="menu" hidden></div>
 
   {# gettext()/ngettext()/interpolate() для JS — до скриптов страницы; ?l= — у каждого языка свой адрес. #}
   <script src="{% url 'jsi18n' %}?l={{ LANGUAGE_CODE }}"></script>

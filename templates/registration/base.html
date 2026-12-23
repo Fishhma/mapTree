@@ -18,5 +18,12 @@
   {% if not user.is_authenticated %}{% include "registration/_languages.html" %}{% endif %}
 </main>
 {% endblock %}
+{% if not user.is_authenticated %}
+{# Не вошли (вышли, удалили учётную запись, истёк вход): сохранённое браузером древо стирается. #}
+<script>
+  try { Object.keys(localStorage).filter((k) => k.startsWith("maptree:")).forEach((k) => localStorage.removeItem(k)); }
+  catch (e) { /* хранилище недоступно — стирать нечего */ }
+</script>
+{% endif %}
 </body>
 </html>

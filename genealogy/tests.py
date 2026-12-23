@@ -1512,3 +1512,60 @@ class ErrorFixesTest(SmallTreeMixin, TestCase):
         for _attempt in range(2):
             self.client.post("/start/self/", {"given_name": "Já"})
         self.assertEqual(Person.objects.filter(tree=self.tree).count(), 1)
+
+
+class LayoutCacheTest(SmallTreeMixin, TestCase):
+    """Раскладка считается заново, только если изменилось то, от чего она зависит."""
+
+    def setUp(self):
+        from django.core.cache import cache
+        super().setUp()
+        cache.clear()
+        self.make_tree()
+
+    def computed(self, *urls):
+        from unittest import mock
+        from . import bridge
+        with mock.patch.object(bridge, "compute_layout", wraps=bridge.compute_layout) as spy:
+            for url in urls:
+                self.assertEqual(self.client.get(url).status_code, 200, url)
+        return spy.call_count
+
+    def test_second_request_uses_cached_layout(self):
+        self.assertEqual(self.computed("/api/tree/", "/api/tree/", "/tree.svg"), 1)
+
+    def test_notes_and_places_keep_the_cache_names_and_people_do_not(self):
+        self.computed("/api/tree/")
+        self.radek.notes = "Жизнеописание"
+        self.radek.save()
+        Event.objects.create(person=self.radek, kind="RESI", date="1990", place=Place.objects.create(tree=self.tree, name="Brno"))
+        self.assertEqual(self.computed("/api/tree/"), 0)                  # раскладка та же
+        self.radek.given_name = "Radomír"
+        self.radek.save()
+        self.assertEqual(self.computed("/api/tree/"), 1)                  # имя — в предупреждениях
+        self.person(given_name="Nový")
+        self.assertEqual(self.computed("/api/tree/"), 1)                  # новый человек
+
+    def test_language_is_part_of_the_key(self):
+        self.computed("/api/tree/")
+        self.client.cookies["django_language"] = "cs"
+        from .models import UserProfile
+        UserProfile.objects.update_or_create(user=self.user, defaults={"language": "cs"})
+        self.assertEqual(self.computed("/api/tree/"), 1)
+
+    def test_tree_page_has_loading_silhouette_search_icon_and_user_key(self):
+        html = self.client.get("/").content.decode()
+        self.assertIn(f'data-user="{self.user.pk}"', html)
+        self.assertIn('id="loading"', html)
+        self.assertIn('id="search-toggle"', html)
+
+
+class TemplateCommentTest(SmallTreeMixin, TestCase):
+    """{# … #} в шаблонах Django — только в одну строку; многострочный виден на странице."""
+
+    def test_no_template_comment_leaks_into_pages(self):
+        self.make_tree()
+        pages = [self.client.get("/"), self.client.get(f"/people/{self.lukas.code}/"),
+                 self.client.get("/account/"), Client().get("/login/")]
+        for page in pages:
+            self.assertNotIn("{#", page.content.decode(), page.request["PATH_INFO"])
